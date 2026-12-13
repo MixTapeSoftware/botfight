@@ -18,7 +18,7 @@ Whenever the head adds or changes code that loads, buffers, collects, copies, or
 
 ### Botfight checklist
 
-When the repository has a botfight checklist (located as `SKILL.md`, "Botfight checklist", describes), read it at the PR's base SHA (see `SKILL.md`, "Botfight checklist", for why and for checklist changes in the PR). Check the head against every `## Rules` entry that falls within the review scope: all of them under a general brief, only those in scope under a focused or limited brief or a `--skills` area. A finding a rule caught names that rule after its title (`Checklist: <rule>`), so the fixer and a later retro can see which rules earn their place. Entries under `## Intentional` apply to every scope: those patterns are deliberate here and are not findings. The review summary states how many rules were checked.
+When the repository has a botfight checklist (located as `SKILL.md`, "Botfight checklist", describes), read it at the merge base of the PR head with the default branch (see `SKILL.md`, "Botfight checklist", for why and for checklist changes in the PR). Check the head against every `## Rules` entry that falls within the review scope: all of them under a general brief, only those in scope under a focused or limited brief or a `--skills` area. A finding a rule caught names that rule after its title (`Checklist: <rule>`), so the fixer and a later retro can see which rules earn their place. Entries under `## Intentional` apply to every scope: those patterns are deliberate here and are not findings. The review summary states how many rules were checked.
 
 ### Skill-based scopes
 
