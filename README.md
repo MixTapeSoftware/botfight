@@ -40,7 +40,7 @@ Pull new versions with `codex plugin marketplace upgrade botfight`. In a Codex s
 
 ### Other agents
 
-Copy `skills/botfight` into the agent's skills folder.
+Copy `skills/botfight` and `skills/botfight-retro` into the agent's skills folder. Botfight's exit report uses the retro skill's stack script.
 
 ## Requirements
 
@@ -73,6 +73,7 @@ All modes check every **5 minutes** for **1.5 hours** unless told otherwise. The
 | `/botfight reviewer 42 -- 10m is the cache TTL, check it` | Everything after `--` is treated as instructions. |
 | `/botfight reviewer 42 5m 1h --skills security, ui polish` | One separate review per area, each guided by the closest matching repository skill. |
 | `/botfight formatter 42` | Keep PR #42's note current and clarify its bot comments. |
+| `/botfight-retro` | Retro on the current branch's PR and its stack. |
 
 You can also trigger it in plain language, e.g. "run botfight", "fight the bots on this PR", or "botfight reviewer".
 
@@ -84,7 +85,7 @@ Each iteration gathers unresolved review threads (outdated ones included), CI st
 
 ### 1. Classify every author as bot or human
 
-- **Bot**: GitHub `Bot` accounts, logins ending in `[bot]`, known review/CI bots (`github-actions`, `vercel`, `render`), and comments from your account that carry a botfight attribution footer.
+- **Bot**: GitHub `Bot` accounts (GitHub Apps such as `github-actions`, `vercel`, and `render`), and comments from your account that carry a botfight attribution footer. A `User` account is never a bot because of its login.
 - **Human**: everyone else, including any account botfight is unsure about.
 
 Whole threads are classified, not just their first comment. One human reply in a bot thread makes the entire thread human.
@@ -116,7 +117,7 @@ The loop ends when any of these is true:
 - **Idle**: no new bot review activity for the idle duration (30 minutes by default).
 - It's blocked on something only you can decide.
 
-The exit report covers why it stopped, findings fixed and declined (with scores and links), human items with draft replies, any frozen areas, CI status, and whether the title prefix was removed.
+The exit report covers why it stopped, findings fixed and declined (with scores and links), human items with draft replies, any frozen areas, CI status, and whether the title prefix was removed. It always ends by offering a [retro](#retro-and-the-botfight-checklist).
 
 ## Reviewer mode
 
@@ -125,6 +126,7 @@ Reviewer watches an existing PR (it never creates one) and reviews **each new he
 - **Brief**: free-text instructions shape the review. "Focus on security" sets a priority; "only review authentication" sets a hard limit. With no instructions, it reviews correctness, regressions, security, and test coverage.
 - **Skills**: reviewer loads any repository skill that covers the brief. With `--skills`, each comma-separated area is reviewed by its own sub-agent using the closest matching skill and gets its own review. Areas with no matching skill are reported back to you rather than reviewed from general knowledge.
 - **State machines**: when the PR adds or changes UI elements or stateful logic (flags, status fields, branching, async lifecycles), reviewer models that code as finite state machines and checks for dead ends, impossible states, unhandled events, and missing recovery or cleanup. Each finding includes the event sequence that reaches the defect, and the review summary includes the transition tables.
+- **Botfight checklist**: when the repository has a [botfight checklist](#retro-and-the-botfight-checklist), reviewer checks every rule in scope and names the rule in any finding it causes. Patterns listed as intentional are not findings.
 - **Peak memory**: when the PR adds or changes code that loads, buffers, collects, copies, or caches data, reviewer makes one pass for ways to lower peak memory: streaming instead of loading whole inputs, paginating, releasing references, bounding caches and concurrency. It suggests only reductions that cause no significant regression in speed, correctness, or clarity.
 - **Output**: one GitHub `COMMENT` review per head and scope, never `APPROVE` or `REQUEST_CHANGES`. Findings are inline comments anchored to the diff, each with a title, an importance score on the fixer's 1–10 scale, the trigger and impact, and a suggested fix. When there are no findings, the review is a summary that says so.
 - **Read-only**: reviewer never edits code, commits, pushes, changes the PR title, or replies to or resolves threads. It reads source at the reviewed SHA and doesn't touch your working tree.
@@ -152,6 +154,30 @@ Formatter watches an existing PR and does two things on each pass:
 
 Formatter never edits other comments, the PR title, the description, or code, and never posts in human threads. The rewriting always runs in a dedicated sub-agent, so formatting work doesn't compete with the reasoning work of the fixer or reviewer. Fixer and reviewer treat formatter comments as restatements, not new findings.
 
+## Retro and the botfight checklist
+
+After a fight, especially across a stack of PRs, `/botfight-retro` looks back at what review uncovered and offers to turn recurring problems into checks or rules, so the next PR doesn't repeat them.
+
+```
+/botfight-retro [<PR-number-or-URL> ...] [--only]
+```
+
+Given one PR, retro covers its whole stack, found by following base branches (including bases GitHub retargeted after a merge); `--only` limits it to that PR. It reads every bot finding, how fixer scored and handled it, and what humans caught, then groups findings by root cause. Only lessons that recurred, scored 8 or higher, or came from someone with write access to the repository become proposals, at most five per retro. Each proposal goes to one place:
+
+- **Check** (first choice): a lint rule, type, test, or script that catches the mistake mechanically, using tooling the repository already has where it can. Retro writes it when you accept it, runs it on the branch, and, where the code before the fix is still in history, shows it would have failed there.
+- **Checklist rule**: when no check can express the lesson, a rule an agent can check against finished code, such as an edge case, a loading/failed/empty state, or a library default. It goes in the **botfight checklist**, `botfight-checklist.md` in the repository root.
+- **Reviewer note**: something bots keep flagging that is intentional in this repository. It goes in the checklist's `Intentional` section.
+- **Guideline**: a convention that shapes how code is written from the start. It goes in `AGENTS.md` (or the nearest nested one), beside the convention it extends.
+- **Process**: friction in the review loop itself. Described, not written.
+
+Retro also proposes deleting checklist rules that a lint rule or test now enforces, so the list stays short.
+
+You accept, edit, or reject each proposal. Retro writes only what you accept, on a `botfight-retro/<PR>` branch, and asks before committing, opening a PR, or posting its summary comment (with a `🤖 botfight retro` footer) on the top PR of the stack. The first accepted checklist rule creates the file, with a header saying where it came from, and adds a line to `AGENTS.md` telling agents to read it before opening or reviewing a PR.
+
+The checklist closes the loop: reviewer checks every new PR against its rules and names the rule in any finding it causes, and fixer checks its own changes before every push.
+
+Retro never starts itself. Every fixer exit report ends by offering it: strongly once the whole stack has merged, or when the run fixed something serious enough that the rest of the stack could repeat it.
+
 ## Attribution
 
 Every comment botfight posts ends with a footer, which is also how each mode recognizes the other's comments:
@@ -171,9 +197,14 @@ Every comment botfight posts ends with a footer, which is also how each mode rec
 🤖 botfight formatter · <agent harness> (<model id>)
 ```
 
+Retro's summary comment uses `🤖 botfight retro`, and the other modes treat it as a status record.
+
 Comments from your account without a footer are treated as yours (human).
 
 ## Files
+
+Botfight does anything it can decide mechanically with a bundled shell script, not with model judgment: fetching and classifying review activity, the idle clock, fingerprints, the change map, and the PR stack. The scripts need only `gh`, `awk`, and `sort` (plus `sha256sum` or `shasum` for fingerprints).
+
 
 - [`skills/botfight/SKILL.md`](skills/botfight/SKILL.md): invocation, shared loop state, fixer mode, attribution.
 - [`skills/botfight/references/launcher.md`](skills/botfight/references/launcher.md): bare `/botfight` and `/botfight all`, which run the whole crew.
@@ -181,7 +212,12 @@ Comments from your account without a footer are treated as yours (human).
 - [`skills/botfight/references/state-machines.md`](skills/botfight/references/state-machines.md): the reviewer's state-machine checks.
 - [`skills/botfight/references/peak-memory.md`](skills/botfight/references/peak-memory.md): the reviewer's peak-memory pass.
 - [`skills/botfight/references/formatter.md`](skills/botfight/references/formatter.md): formatter mode.
+- [`skills/botfight/scripts/pr-activity.sh`](skills/botfight/scripts/pr-activity.sh): fetches every review thread, review, and comment on a PR and classifies each author (bot, botfight role, human, or outside human).
+- [`skills/botfight/scripts/idle.sh`](skills/botfight/scripts/idle.sh): decides whether a loop has gone idle.
+- [`skills/botfight/scripts/fingerprint.sh`](skills/botfight/scripts/fingerprint.sh): computes the reviewer's `scope_id` and the formatter's source digests.
 - [`skills/botfight/scripts/change-map.sh`](skills/botfight/scripts/change-map.sh): builds the formatter's change map from a PR's file list (needs only `gh`, `awk`, and `sort`).
+- [`skills/botfight-retro/SKILL.md`](skills/botfight-retro/SKILL.md): retro and the botfight checklist.
+- [`skills/botfight-retro/scripts/stack.sh`](skills/botfight-retro/scripts/stack.sh): lists the PR stack containing a PR (needs only `gh`, `awk`, and `sort`).
 
 ## Releasing
 

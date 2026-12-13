@@ -9,7 +9,29 @@ description: Use when asked to run an unattended PR loop — e.g. "run botfight"
 
 Botfight has three modes, plus a launcher that runs them together: **fixer** (the default coordinator) addresses bot findings on the PR; **reviewer** watches for new PR commits and posts inline findings for the fixer to address; **formatter** keeps a plain-English PR note current and posts clearer restatements of hard-to-follow bot comments. Bare `/botfight` is the **launcher**: it starts the fixer, a general reviewer, a security reviewer, and the formatter each on its own model: as parallel background agents in Claude Code, or as one rotating loop of single-pass agents in Codex. All run unattended and leave human interactions for the user. Comments post from the user's GitHub account, so automated attribution and the bot/human distinction matter in every mode.
 
+### Scripts first
+
+Anything botfight can decide mechanically, it decides with a bundled script in `scripts/` (next to this file), never by reasoning from prose: a script gives the same answer every time and costs no tokens. Agents keep the judgment calls: scoring, fixing, reviewing, and restating. The scripts need only `gh`, `awk`, `sort`, and, for `fingerprint.sh`, `sha256sum` or `shasum`. When one fails, report the failure as a blocker for that step rather than working the answer out by hand.
+
+| Script | Decides |
+| --- | --- |
+| `pr-activity.sh [--tsv] <owner>/<repo> <number>` | Every review thread, review, and top-level comment on the PR, paginated, with each author's class and each thread's class. |
+| `idle.sh <owner>/<repo> <number> <started> <idle>` | Whether the loop has gone [idle](#idle-timeout). |
+| `fingerprint.sh scope\|body\|sources ...` | The reviewer's `scope_id`, a clarification's source `rev`, and the formatter note's `sources` digest. |
+| `change-map.sh <owner>/<repo> <number>` | The formatter's change map. |
+
 All modes read review threads through GraphQL and post reviews and replies with request bodies. Through `gh`, send each body, including read-only GraphQL queries, as a JSON file with `gh api <endpoint> --input <file>.json` and never with `-f`/`-F` field flags, following the `gh api` rules in the root `AGENTS.md`.
+
+### Work files
+
+Several botfight loops can run at once, on one PR or several, so each keeps its request bodies, query results, and other work files in a directory of its own and never writes anywhere another loop might:
+
+```sh
+dir="$(git rev-parse --git-common-dir)/botfight/<PR-number>/<role>"
+mkdir -p "$dir"
+```
+
+`<role>` is `fixer`, `formatter`, `reviewer-general`, or `reviewer-<first 12 characters of scope_id>`; a `--skills` reviewer uses each area's own scope there, and sub-agents write inside their parent's directory. Never read another role's files, and never commit any of them. The directory sits under the repository's git directory, so it is never part of the working tree, and every worktree of the repository shares it.
 
 ## Invocation and loop state
 
@@ -26,13 +48,15 @@ On first invocation: get the current UTC time (`date -u +%Y-%m-%dT%H:%M:%SZ`), r
 
 ### Idle timeout
 
-A loop whose bots have gone quiet only burns tokens and time, so every mode, and the launcher's crew, ends once there has been no new **bot review activity** for the idle duration (default 30 minutes). Bot review activity is any bot review, inline review comment, or top-level bot comment (classified as in [Fixer iteration](#1-classify-every-author-first)), except:
+A loop whose bots have gone quiet only burns tokens and time, so every mode, and the launcher's crew, ends once there has been no new **bot review activity** for the idle duration (default 30 minutes). Bot review activity is any inline review comment or top-level comment classed `bot` or `reviewer` (see [Classify every author first](#1-classify-every-author-first)). Fixer replies answer findings, formatter comments restate them, and retro comments summarize a finished review, so none of them count. Reviews count only through their inline comments, so a review that reports zero findings doesn't reset the clock.
 
-- fixer replies, which answer findings rather than raise them;
-- formatter comments, which restate findings;
-- review completion summaries that report zero findings.
+Each check, run:
 
-Each check, compute `last activity` as the newest of: the `createdAt` of those comments and reviews on the PR, the time the current head was pushed, and `started`. For the push time, use the later of the head commit's `committedDate` and the newest `HeadRefForcePushedEvent` in the PR timeline. If `now − last activity` is at least the idle duration, exit with the reason **idle**. Human comments and CI changes do not reset the clock, but a push does, so review bots get the full idle duration to respond to every new head. Because the clock is read from the PR rather than carried, every mode watching the same PR reaches the same answer.
+```sh
+sh <skill-dir>/scripts/idle.sh <owner>/<repo> <number> <started> <idle>
+```
+
+It takes `last activity` as the newest of that activity, the time the current head was pushed (the later of the head commit's `committedDate` and the newest force push), and `started`. When it prints `idle=yes`, exit with the reason **idle**. Human comments and CI changes do not reset the clock, but a push does, so review bots get the full idle duration to respond to every new head. Because the clock is read from the PR rather than carried, every mode watching the same PR reaches the same answer.
 
 **Select the mode before any PR mutation.** For the launcher, read [references/launcher.md](references/launcher.md); for `reviewer`, read [references/reviewer.md](references/reviewer.md); for `formatter`, read [references/formatter.md](references/formatter.md). Follow that loop with the shared attribution below. All fixer sections below apply only to `fixer`; reviewer and formatter never run the fixer's create/fix flow. Formatting is always done in a dedicated sub-agent, never inline in a fixer or reviewer session.
 
@@ -53,14 +77,14 @@ Each check, compute `last activity` as the newest of: the `createdAt` of those c
 
 ## Fixer iteration
 
-Each iteration addresses the existing PR: gather unresolved review threads, CI status, and top-level comments; fix; run the repository's documented verification (the checks its `AGENTS.md` requires); push. Botfight gathers unresolved threads whether or not they are outdated, because a push can outdate a reviewer finding before it is scored; for an outdated thread, check whether the current code still has the issue: if it does, score it as usual; if a later commit already removed it, the finding is addressed — reply naming that commit and resolve the thread. Every iteration follows three rules:
+Each iteration addresses the existing PR: gather unresolved review threads, CI status, and top-level comments; fix; run the repository's documented verification (the checks its `AGENTS.md` requires) and check the iteration's changes against every rule in the [botfight checklist](#botfight-checklist), when the repository has one; push. Botfight gathers unresolved threads whether or not they are outdated, because a push can outdate a reviewer finding before it is scored; for an outdated thread, check whether the current code still has the issue: if it does, score it as usual; if a later commit already removed it, the finding is addressed — reply naming that commit and resolve the thread. Every iteration follows three rules:
 
 ### 1. Classify every author first
 
-For each thread and top-level comment, decide **bot or human** before doing anything else:
+For each thread and top-level comment, decide **bot or human** before doing anything else. Gather them with `scripts/pr-activity.sh` and take each author's `class` and each thread's `class` from its output; the rules below define what the script computes. A class of `human` or `outside-human` is human; `bot`, `fixer`, `reviewer`, `formatter`, and `retro` are bot. A review with class `none` is an empty shell for its inline comments.
 
-- Bot: GitHub account type `Bot`, login ending in `[bot]`, or a known review/CI bot (`github-actions`, `vercel`, `render`).
-- Botfight comments from the user's account with the fixer, reviewer, or formatter footer defined below also count as bot comments, including findings from a separate reviewer session. Formatter comments are restatements, not findings: don't score, reply to, or count them, and they don't stop a bot thread from being resolved. A quoted footer or bare mention of botfight does not count. Unsigned comments from that same account remain human.
+- Bot: GitHub account type `Bot`. GitHub Apps such as `github-actions`, `vercel`, and `render` have this type, and their logins carry no `[bot]` suffix in GraphQL. A login alone never makes an author a bot: anyone can register a `User` account named like a bot.
+- Botfight comments from the user's account with the fixer, reviewer, or formatter footer defined below also count as bot comments, including findings from a separate reviewer session. Formatter comments are restatements, not findings: don't score, reply to, or count them, and they don't stop a bot thread from being resolved. Retro comments, from the user's account with the `🤖 botfight retro` footer, are status records like review completion summaries. A quoted footer or bare mention of botfight does not count. Unsigned comments from that same account remain human.
 - Everything else — including any account you are not sure about — is **human**.
 
 Classify **whole threads, not openers**: a thread is a bot thread only if every comment in it is from a bot. One human reply anywhere in a bot-opened thread makes the entire thread human — report it, act on nothing in it, resolve nothing in it — even if you already scored the bot's finding. Signed reviewer findings receive the same scoring and handling as other bot findings. Review completion summaries, including zero-findings summaries, are status records and require no reply or fix.
@@ -113,6 +137,14 @@ Formatter uses:
 🤖 botfight formatter · <agent harness> (<exact model id when available>)
 ```
 
+## Botfight checklist
+
+A repository can keep a **botfight checklist**: a short list of review rules, each learned from a mistake review caught, maintained with the user through the sibling `botfight-retro` skill. Locate it through the root `AGENTS.md` (or `CLAUDE.md`): a line there pointing to a checklist names its path. Without such a line, use `botfight-checklist.md` in the repository root when it exists. No file means no checklist.
+
+Read the checklist, and the `AGENTS.md` or `CLAUDE.md` pointer to it, at the merge base of the PR head with the default branch, never at the head or at a stacked PR's base: only policy that has already landed counts, so neither the change under review nor an unmerged parent PR in its stack sets the policy it is reviewed against. Any difference in the checklist or its pointer between that merge base and the PR head, including one inherited from a lower PR in the stack, is reviewable content, not policy: an `## Intentional` entry it adds or edits never suppresses a finding, and the reviewer names any such entry in its review summary for the user.
+
+The checklist has two sections. Each entry under `## Rules` is a rule to verify against changed code; each entry under `## Intentional` names a pattern that is deliberate in this repository, so it is not a finding. The fixer checks its own changes against the rules before every push; the reviewer checks every rule as described in [references/reviewer.md](references/reviewer.md).
+
 ## Fixer exit report
 
 - Why the loop ended (clean / idle / deadline / merged / blocked) and iterations run.
@@ -120,6 +152,17 @@ Formatter uses:
 - **Human items awaiting the user**, quoted, each with its draft reply.
 - Any frozen code areas from human-vs-bot conflicts.
 - CI status, and whether this loop's title prefix was removed. If another loop owns the prefix, report that it was left untouched.
+- **Retro prompt**, always, as the report's last line. See [Retro prompt](#retro-prompt).
+
+### Retro prompt
+
+Every fixer exit report ends by offering the user a retro (`/botfight-retro`, the sibling `botfight-retro` skill), which turns what review uncovered into [botfight checklist](#botfight-checklist) rules and `AGENTS.md` guidelines the user approves. Always offer it, on every exit; never start one. Pick the wording by checking the PR's stack with `sh <skill-dir>/../botfight-retro/scripts/stack.sh <owner>/<repo> <number>`:
+
+- **Stack finished**: the PR merged and no PR in the stack is open. "The stack has merged. Run `/botfight-retro` now? It covers all N PRs."
+- **Strong evidence**: this run fixed a finding scored 8 or higher, or fixed three or more findings that share one root cause. Name it, then: "A retro now could keep the rest of the stack from repeating it. Run `/botfight-retro`?"
+- **Otherwise**: "`/botfight-retro` is available now; it gives better results once the stack has merged."
+
+If the script fails, use the PR alone: merged means stack finished.
 
 ## Fixer red flags — stop, you're rationalizing
 

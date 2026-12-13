@@ -61,7 +61,7 @@ All four share one `started` time and idle duration, and read the idle clock fro
 
 Each agent follows its mode's loop, including the fallback to bounded foreground waits when it cannot schedule recurring wakeups. The fixer agent owns the PR title. **Launcher override for the fixer:** its clean condition (`SKILL.md` step 4) is not an exit; it keeps watching until the deadline, the idle timeout, PR close or merge, or a blocker. The reviewers and formatter run until the deadline and can post findings after the fixer goes quiet, so a fixer that exited clean would leave those findings unaddressed and remove the title prefix while the rest of the crew is still active.
 
-Report the launch: the PR URL, the deadline and interval, and each role with its agent ID and the model and effort it actually got. Do not poll the agents. As each one finishes, relay its exit report to the user, putting human items and blockers first.
+Report the launch: the PR URL, the deadline and interval, and each role with its agent ID and the model and effort it actually got. Do not poll the agents. As each one finishes, relay its exit report to the user, putting human items and blockers first. Relay the fixer's retro prompt last.
 
 **Claude Code specifics.** Start each agent with the Agent tool: `subagent_type: "general-purpose"`, `model` set to the role's model, and `effort` only when an override supplies one. Agents run in the background. Background agents have no recurring-wakeup tool, so each mode's loop waits in the foreground with bounded `sleep` calls between checks; that is the expected path, not a failure. They can start their own sub-agents up to three levels below the main session, so the formatter's per-pass sub-agent (two levels down) works unless `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` is set to `1`; if it cannot, the formatter reports a blocker and stops, and the other roles keep running. The Agent tool's `model` accepts only the aliases `opus`, `sonnet`, `haiku`, and `fable`; treat a full model ID in an override as rejected and fall back as above. Background agents surface every permission prompt in the main session and wait there. Do not use worktree isolation: the fixer must work in the branch's checkout, and reviewers already read code at the pinned SHA without touching the working tree.
 
@@ -71,7 +71,7 @@ The launcher is the **rotation coordinator**. It owns the deadline, the PR title
 
 ### State
 
-Keep the state in `$(git rev-parse --git-common-dir)/botfight/<PR-number>/rotation.json` and rewrite it after every pass, so a compacted or restarted coordinator can recover it. Formatter hand-off files go in the same directory. Never commit them. State:
+Keep the state in `$(git rev-parse --git-common-dir)/botfight/<PR-number>/rotation.json` and rewrite it after every pass, so a compacted or restarted coordinator can recover it. Each pass agent keeps its work files in its role's directory beneath it, as `SKILL.md` describes under "Work files"; formatter hand-off files (`sources.json`, `change-map.txt`, `formatted.json`) go in `formatter/`. Never commit them. State:
 
 - PR URL, deadline, interval, idle duration, `started` time, models per role, round count.
 - Fixer: original title, previous head SHA, last push time, frozen areas, human items with draft replies, findings fixed and declined.
@@ -92,7 +92,7 @@ Keep the state in `$(git rev-parse --git-common-dir)/botfight/<PR-number>/rotati
 
 ### Exit
 
-On every exit, including errors: restore the original title as in fixer step 6, then give one combined report: why the crew stopped and rounds run; the fixer exit report from `SKILL.md`; each scope's reviews and findings; the formatter's note link, clarifications, and rejections; and every human item with its draft reply, first.
+On every exit, including errors: restore the original title as in fixer step 6, then give one combined report: why the crew stopped and rounds run; the fixer exit report from `SKILL.md`; each scope's reviews and findings; the formatter's note link, clarifications, and rejections; and every human item with its draft reply, first. Move the fixer report's retro prompt to the end.
 
 **Codex specifics.** State `model` and `model_reasoning_effort` explicitly in each spawn request; explicit spawn values take precedence over `[agents]` defaults in `config.toml`. `gpt-6.1-terra` is OpenAI's model for clear writing and needs Codex CLI 0.159.0 or later; on an older CLI, run the formatter passes on the inherited model and say so. OpenAI documents no default or supported effort for it, so leave its effort unset. Subagents inherit the parent session's sandbox and approval policy, so the session must already allow network access and workspace writes, or the fixer cannot push. Rotation needs at most two open agent threads, which fits within `agents.max_concurrent_threads_per_session`, but completed agents can keep counting against that limit until closed ([openai/codex#22779](https://github.com/openai/codex/issues/22779)). So record each pass agent's result in the state file, then close its thread before starting the next pass. If the runtime offers no way to close a completed agent and a spawn fails on the thread limit, report that as a blocker.
 

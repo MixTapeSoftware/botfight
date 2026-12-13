@@ -16,13 +16,25 @@ Whenever the head adds or changes UI elements (components, screens, dialogs, for
 
 Whenever the head adds or changes code that loads, buffers, collects, copies, or caches data within the review scope, read [peak-memory.md](peak-memory.md) and make one pass for reductions in peak memory consumption that cause no significant regression. This pass runs under the same briefs and areas as the state-machine check.
 
+### Botfight checklist
+
+When the repository has a botfight checklist (located as `SKILL.md`, "Botfight checklist", describes), read it at the merge base of the PR head with the default branch (see `SKILL.md`, "Botfight checklist", for why and for checklist changes in the PR). Check the head against every `## Rules` entry that falls within the review scope: all of them under a general brief, only those in scope under a focused or limited brief or a `--skills` area. A finding a rule caught names that rule after its title (`Checklist: <rule>`), so the fixer and a later retro can see which rules earn their place. Entries under `## Intentional` apply to every scope: those patterns are deliberate here and are not findings. The review summary states how many rules were checked.
+
 ### Skill-based scopes
 
 With `--skills`, split the list on commas and trim each area. Each area is its own scope, with the area text as its brief. For each area, choose the available skill whose name or description best covers it; the match need not be exact (`ui polish` can match a skill named `ui-review` or one described as UI and UX polish). Load that skill and review the head as it directs, within the area. When no available skill reasonably covers an area, do not review it from general knowledge: report it to the user as an uncovered area so the repository can add a skill for it, and continue with the other areas.
 
 Review each area in its own sub-agent so the areas do not shape one another's findings, and submit a separate `COMMENT` review per area. Name the area and the matched skill in each review summary.
 
-Set `scope_id` to the lowercase hexadecimal SHA-256 digest of the exact instruction text (for a `--skills` area, the trimmed area text) encoded as UTF-8, without adding a newline; use `general` when instructions are absent. Track completed reviews by `(repository, PR number, head SHA, scope_id)`. A review with different instructions does not satisfy the current brief. If the user changes the brief during the loop, carry the new text and scope ID forward and review the current head for that scope, even if its SHA is unchanged.
+Set `scope_id` to the lowercase hexadecimal SHA-256 digest of the exact instruction text (for a `--skills` area, the trimmed area text) encoded as UTF-8, with trailing newlines removed; use `general` when instructions are absent. Compute it with the script, never by hand, passing the text through a quoted heredoc so the shell never expands `$(...)`, backticks, or `$` in it:
+
+```sh
+sh <skill-dir>/scripts/fingerprint.sh scope <<'BOTFIGHT_BRIEF_END'
+<text>
+BOTFIGHT_BRIEF_END
+```
+
+Never interpolate the text into a quoted shell string such as `printf '%s' "<text>"`. Track completed reviews by `(repository, PR number, head SHA, scope_id)`. A review with different instructions does not satisfy the current brief. If the user changes the brief during the loop, carry the new text and scope ID forward and review the current head for that scope, even if its SHA is unchanged.
 
 Carry these fields in every wakeup:
 
@@ -37,7 +49,7 @@ Carry these fields in every wakeup:
 ## Loop
 
 1. **Check the deadline first**, including on continuations. If expired, report and stop without reviewing or posting. On first invocation use the shared timing defaults. Resolve the explicitly supplied PR, or the current branch's PR if omitted, and pin that identity for the whole loop. If no PR exists, report the missing target and stop; do not create one.
-2. **Fetch current state**: PR open/closed/merged status, head SHA, base, diff, existing reviews and review threads (paginate). Closed or merged means exit. A new head SHA is a code update; timestamps, new comments, CI changes, and the reviewer's own posts do not trigger another review of the same code and scope.
+2. **Fetch current state**: PR open/closed/merged status, head SHA, base, diff, existing reviews and review threads (from `scripts/pr-activity.sh`, which paginates). Closed or merged means exit. A new head SHA is a code update; timestamps, new comments, CI changes, and the reviewer's own posts do not trigger another review of the same code and scope.
 3. **Check for a completed review** of this head and scope in carried state and submitted reviews from the recorded GitHub login. Recover state using the completion marker below. Pending drafts or failed submissions do not count. If already reviewed, skip to waiting; do not post another review or a heartbeat comment.
 4. **Review the pinned head** against the PR's base. Read applicable `AGENTS.md` instructions, the PR description, changed code and enough surrounding code/tests to substantiate findings. On later updates, examine the new changes and their effect on the full PR, including whether earlier findings were fixed. Obtain source at the captured SHA through GitHub or `git show <sha>:<path>` after a fetch; do not review unrelated local edits or switch/reset the fixer's working tree. Read-only checks may support findings; never apply fixes, commit, push, merge, or resolve threads.
 5. **Prepare inline findings** as described below. Before publication, re-fetch PR status and head, check the deadline, and check for an already-submitted review of this head/scope. If closed, merged, or expired, exit without posting. If the head moved, discard stale anchors and review the latest head within the remaining time. If already submitted, recover its state and wait.
