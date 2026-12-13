@@ -26,7 +26,15 @@ With `--skills`, split the list on commas and trim each area. Each area is its o
 
 Review each area in its own sub-agent so the areas do not shape one another's findings, and submit a separate `COMMENT` review per area. Name the area and the matched skill in each review summary.
 
-Set `scope_id` to the lowercase hexadecimal SHA-256 digest of the exact instruction text (for a `--skills` area, the trimmed area text) encoded as UTF-8, without adding a newline; use `general` when instructions are absent. Compute it with `printf '%s' "<text>" | sh <skill-dir>/scripts/fingerprint.sh scope`, never by hand. Track completed reviews by `(repository, PR number, head SHA, scope_id)`. A review with different instructions does not satisfy the current brief. If the user changes the brief during the loop, carry the new text and scope ID forward and review the current head for that scope, even if its SHA is unchanged.
+Set `scope_id` to the lowercase hexadecimal SHA-256 digest of the exact instruction text (for a `--skills` area, the trimmed area text) encoded as UTF-8, with trailing newlines removed; use `general` when instructions are absent. Compute it with the script, never by hand, passing the text through a quoted heredoc so the shell never expands `$(...)`, backticks, or `$` in it:
+
+```sh
+sh <skill-dir>/scripts/fingerprint.sh scope <<'BOTFIGHT_BRIEF_END'
+<text>
+BOTFIGHT_BRIEF_END
+```
+
+Never interpolate the text into a quoted shell string such as `printf '%s' "<text>"`. Track completed reviews by `(repository, PR number, head SHA, scope_id)`. A review with different instructions does not satisfy the current brief. If the user changes the brief during the loop, carry the new text and scope ID forward and review the current head for that scope, even if its SHA is unchanged.
 
 Carry these fields in every wakeup:
 

@@ -5,8 +5,9 @@
 #   fingerprint.sh body    < comment-body       a source revision (rev=)
 #   fingerprint.sh sources OWNER/REPO PR-NUMBER  the formatter note digest
 #
-# Text is hashed exactly as given on stdin, so pass it with printf '%s' to add
-# no newline. The sources digest hashes the PR's head SHA, then one
+# "body" hashes stdin exactly, so pipe the body with no added newline. "scope"
+# drops trailing newlines first, so the text can come from a quoted heredoc
+# (<<'END'), which never expands $(...) or backticks in it. The sources digest hashes the PR's head SHA, then one
 # "<id> <updated-at>" line per source, sorted, joined by newlines. Sources are
 # inline comments, reviews, and top-level comments classed bot, fixer, or
 # reviewer by pr-activity.sh (from this script's directory); formatter and
@@ -26,7 +27,7 @@ sha256() {
 
 case ${1:-} in
   scope)
-    text=$(cat; printf x); text=${text%x}
+    text=$(cat)
     if [ -z "$text" ]; then echo general; else printf '%s' "$text" | sha256; fi ;;
   body)
     sha256 ;;
