@@ -1,0 +1,21 @@
+.claude-plugin/plugin.json
+  s_affc2e42d0e609::t_61ef5427a1129d 3
+.codex-plugin/plugin.json
+  s_affc2e42d0e609::t_6457776466b8f6 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c78fb43c4c6b69d06c60de7e9238a062e2276bb9",
+  "prompts": {},
+  "sessions": {
+    "s_affc2e42d0e609": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "337f76a5-96ab-49dc-9c3d-3cfb37fc760d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chad Fennell <chadfennell@users.noreply.github.com>"
+    }
+  }
+}
