@@ -33,7 +33,7 @@ When the harness cannot start sub-agents, report that as a blocker and stop rath
 
 ## Sources
 
-Only bot-authored content is formatted. Classify authors with the fixer's rules in `SKILL.md`: GitHub `Bot` accounts, `[bot]` logins, known review/CI bots, and comments from the user's account that carry the fixer or reviewer footer. Formatter's own comments are never sources. Human comments are never sources and formatter never posts in a human thread; a bot thread that gains a human reply is a human thread from then on.
+Only bot-authored content is formatted. Classify authors with `scripts/pr-activity.sh`, which applies the fixer's rules in `SKILL.md`: sources are comments and reviews classed `bot`, `fixer`, or `reviewer`, and threads classed `bot`. Formatter's own comments are never sources. Human comments are never sources and formatter never posts in a human thread; a bot thread that gains a human reply is a human thread from then on.
 
 Sources include bot PR summary comments, bot review summaries, inline bot review findings, top-level bot comments, and fixer replies. The PR description is a source for the note's "what changes" section only, and only as written.
 
@@ -61,7 +61,7 @@ Revise the note whenever a source changes: a new head commit, a new or edited bo
 <!-- botfight:formatter note sources=<sha256> -->
 ```
 
-where `sources` is the lowercase hex SHA-256 of the head SHA followed by the sorted source comment IDs and their `updated_at` values, one per line. A matching digest means the note is current.
+where `sources` is the lowercase hex SHA-256 of the head SHA followed by the sorted source comment IDs and their `updated_at` values, one per line. Compute it with `sh <skill-dir>/scripts/fingerprint.sh sources <owner>/<repo> <number>`, never by hand. A matching digest means the note is current.
 
 ### Change map
 
@@ -101,6 +101,8 @@ Each clarification ends with this marker, which ties it to the exact source revi
 <!-- botfight:formatter source=<comment-node-id> rev=<sha256 of source body> -->
 ```
 
+Compute `rev` by piping the source body, exactly as fetched, to `sh <skill-dir>/scripts/fingerprint.sh body`.
+
 Post at most one clarification per source revision. When a source is edited, post a new clarification only if the change affects the restatement, and link the earlier one.
 
 ## Loop
@@ -108,7 +110,7 @@ Post at most one clarification per source revision. When a source is edited, pos
 Use the shared invocation rules, timing defaults, and deadline handling in `SKILL.md`: `/botfight formatter [<PR-number-or-URL>] [<interval> <duration>]`, continued as `formatter <PR-URL> until <ISO-8601 deadline> every <interval>`.
 
 1. **Check the deadline first**, including on continuations. Resolve the supplied PR, or the current branch's PR, and pin it for the loop. If no PR exists, report that and stop; never create one.
-2. **Fetch state**: PR status, head SHA, description, top-level comments, reviews, and review threads (paginate). Closed or merged means exit, and so does the idle timeout in `SKILL.md`.
+2. **Fetch state**: PR status, head SHA, and description, plus top-level comments, reviews, and review threads from `scripts/pr-activity.sh`. Closed or merged means exit, and so does the idle timeout in `SKILL.md`.
 3. **Collect sources** and compare against carried state and existing formatter markers. If the note digest matches and every source revision already has a clarification or a recorded skip, wait.
 4. **Format in a sub-agent** as described above, and check its claim maps. If the head SHA changed, rebuild the [change map](#change-map).
 5. **Publish**: splice the change map into the note, edit or create the note, then post clarifications. Before posting, re-fetch each source thread; skip any that resolved or gained a human reply since step 2.

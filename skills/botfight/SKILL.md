@@ -9,6 +9,17 @@ description: Use when asked to run an unattended PR loop — e.g. "run botfight"
 
 Botfight has three modes, plus a launcher that runs them together: **fixer** (the default coordinator) addresses bot findings on the PR; **reviewer** watches for new PR commits and posts inline findings for the fixer to address; **formatter** keeps a plain-English PR note current and posts clearer restatements of hard-to-follow bot comments. Bare `/botfight` is the **launcher**: it starts the fixer, a general reviewer, a security reviewer, and the formatter each on its own model: as parallel background agents in Claude Code, or as one rotating loop of single-pass agents in Codex. All run unattended and leave human interactions for the user. Comments post from the user's GitHub account, so automated attribution and the bot/human distinction matter in every mode.
 
+### Scripts first
+
+Anything botfight can decide mechanically, it decides with a bundled script in `scripts/` (next to this file), never by reasoning from prose: a script gives the same answer every time and costs no tokens. Agents keep the judgment calls: scoring, fixing, reviewing, and restating. The scripts need only `gh`, `awk`, `sort`, and, for `fingerprint.sh`, `sha256sum` or `shasum`. When one fails, report the failure as a blocker for that step rather than working the answer out by hand.
+
+| Script | Decides |
+| --- | --- |
+| `pr-activity.sh [--tsv] <owner>/<repo> <number>` | Every review thread, review, and top-level comment on the PR, paginated, with each author's class and each thread's class. |
+| `idle.sh <owner>/<repo> <number> <started> <idle>` | Whether the loop has gone [idle](#idle-timeout). |
+| `fingerprint.sh scope\|body\|sources ...` | The reviewer's `scope_id`, a clarification's source `rev`, and the formatter note's `sources` digest. |
+| `change-map.sh <owner>/<repo> <number>` | The formatter's change map. |
+
 All modes read review threads through GraphQL and post reviews and replies with request bodies. Through `gh`, send each body, including read-only GraphQL queries, as a JSON file with `gh api <endpoint> --input <file>.json` and never with `-f`/`-F` field flags, following the `gh api` rules in the root `AGENTS.md`.
 
 ### Work files
@@ -37,14 +48,15 @@ On first invocation: get the current UTC time (`date -u +%Y-%m-%dT%H:%M:%SZ`), r
 
 ### Idle timeout
 
-A loop whose bots have gone quiet only burns tokens and time, so every mode, and the launcher's crew, ends once there has been no new **bot review activity** for the idle duration (default 30 minutes). Bot review activity is any bot review, inline review comment, or top-level bot comment (classified as in [Fixer iteration](#1-classify-every-author-first)), except:
+A loop whose bots have gone quiet only burns tokens and time, so every mode, and the launcher's crew, ends once there has been no new **bot review activity** for the idle duration (default 30 minutes). Bot review activity is any inline review comment or top-level comment classed `bot` or `reviewer` (see [Classify every author first](#1-classify-every-author-first)). Fixer replies answer findings, formatter comments restate them, and retro comments summarize a finished review, so none of them count. Reviews count only through their inline comments, so a review that reports zero findings doesn't reset the clock.
 
-- fixer replies, which answer findings rather than raise them;
-- formatter comments, which restate findings;
-- retro comments, which summarize a finished review;
-- review completion summaries that report zero findings.
+Each check, run:
 
-Each check, compute `last activity` as the newest of: the `createdAt` of those comments and reviews on the PR, the time the current head was pushed, and `started`. For the push time, use the later of the head commit's `committedDate` and the newest `HeadRefForcePushedEvent` in the PR timeline. If `now − last activity` is at least the idle duration, exit with the reason **idle**. Human comments and CI changes do not reset the clock, but a push does, so review bots get the full idle duration to respond to every new head. Because the clock is read from the PR rather than carried, every mode watching the same PR reaches the same answer.
+```sh
+sh <skill-dir>/scripts/idle.sh <owner>/<repo> <number> <started> <idle>
+```
+
+It takes `last activity` as the newest of that activity, the time the current head was pushed (the later of the head commit's `committedDate` and the newest force push), and `started`. When it prints `idle=yes`, exit with the reason **idle**. Human comments and CI changes do not reset the clock, but a push does, so review bots get the full idle duration to respond to every new head. Because the clock is read from the PR rather than carried, every mode watching the same PR reaches the same answer.
 
 **Select the mode before any PR mutation.** For the launcher, read [references/launcher.md](references/launcher.md); for `reviewer`, read [references/reviewer.md](references/reviewer.md); for `formatter`, read [references/formatter.md](references/formatter.md). Follow that loop with the shared attribution below. All fixer sections below apply only to `fixer`; reviewer and formatter never run the fixer's create/fix flow. Formatting is always done in a dedicated sub-agent, never inline in a fixer or reviewer session.
 
@@ -69,7 +81,7 @@ Each iteration addresses the existing PR: gather unresolved review threads, CI s
 
 ### 1. Classify every author first
 
-For each thread and top-level comment, decide **bot or human** before doing anything else:
+For each thread and top-level comment, decide **bot or human** before doing anything else. Gather them with `scripts/pr-activity.sh` and take each author's `class` and each thread's `class` from its output; the rules below define what the script computes. A class of `human` or `outside-human` is human; `bot`, `fixer`, `reviewer`, `formatter`, and `retro` are bot. A review with class `none` is an empty shell for its inline comments.
 
 - Bot: GitHub account type `Bot`, login ending in `[bot]`, or a known review/CI bot (`github-actions`, `vercel`, `render`).
 - Botfight comments from the user's account with the fixer, reviewer, or formatter footer defined below also count as bot comments, including findings from a separate reviewer session. Formatter comments are restatements, not findings: don't score, reply to, or count them, and they don't stop a bot thread from being resolved. Retro comments, from the user's account with the `🤖 botfight retro` footer, are status records like review completion summaries. A quoted footer or bare mention of botfight does not count. Unsigned comments from that same account remain human.

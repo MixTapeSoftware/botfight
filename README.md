@@ -156,7 +156,7 @@ Formatter never edits other comments, the PR title, the description, or code, an
 
 ## Retro and the botfight checklist
 
-After a fight, especially across a stack of PRs, `/botfight-retro` looks back at what review uncovered and offers to turn recurring problems into rules, so the next PR doesn't repeat them.
+After a fight, especially across a stack of PRs, `/botfight-retro` looks back at what review uncovered and offers to turn recurring problems into checks or rules, so the next PR doesn't repeat them.
 
 ```
 /botfight-retro [<PR-number-or-URL> ...] [--only]
@@ -164,10 +164,10 @@ After a fight, especially across a stack of PRs, `/botfight-retro` looks back at
 
 Given one PR, retro covers its whole stack, found by following base branches (including bases GitHub retargeted after a merge); `--only` limits it to that PR. It reads every bot finding, how fixer scored and handled it, and what humans caught, then groups findings by root cause. Only lessons that recurred, scored 8 or higher, or came from someone with write access to the repository become proposals, at most five per retro. Each proposal goes to one place:
 
-- **Checklist rule** (most lessons): a rule you can check against finished code, such as an edge case, a loading/failed/empty state, or a library default. It goes in the **botfight checklist**, `botfight-checklist.md` in the repository root.
+- **Check** (first choice): a lint rule, type, test, or script that catches the mistake mechanically, using tooling the repository already has where it can. Retro writes it when you accept it, runs it on the branch, and, where the code before the fix is still in history, shows it would have failed there.
+- **Checklist rule**: when no check can express the lesson, a rule an agent can check against finished code, such as an edge case, a loading/failed/empty state, or a library default. It goes in the **botfight checklist**, `botfight-checklist.md` in the repository root.
 - **Reviewer note**: something bots keep flagging that is intentional in this repository. It goes in the checklist's `Intentional` section.
 - **Guideline**: a convention that shapes how code is written from the start. It goes in `AGENTS.md` (or the nearest nested one), beside the convention it extends.
-- **Check**: a lint rule, type, or test that would catch it better than prose. Described, not written.
 - **Process**: friction in the review loop itself. Described, not written.
 
 Retro also proposes deleting checklist rules that a lint rule or test now enforces, so the list stays short.
@@ -203,12 +203,18 @@ Comments from your account without a footer are treated as yours (human).
 
 ## Files
 
+Botfight does anything it can decide mechanically with a bundled shell script, not with model judgment: fetching and classifying review activity, the idle clock, fingerprints, the change map, and the PR stack. The scripts need only `gh`, `awk`, and `sort` (plus `sha256sum` or `shasum` for fingerprints).
+
+
 - [`skills/botfight/SKILL.md`](skills/botfight/SKILL.md): invocation, shared loop state, fixer mode, attribution.
 - [`skills/botfight/references/launcher.md`](skills/botfight/references/launcher.md): bare `/botfight` and `/botfight all`, which run the whole crew.
 - [`skills/botfight/references/reviewer.md`](skills/botfight/references/reviewer.md): reviewer mode.
 - [`skills/botfight/references/state-machines.md`](skills/botfight/references/state-machines.md): the reviewer's state-machine checks.
 - [`skills/botfight/references/peak-memory.md`](skills/botfight/references/peak-memory.md): the reviewer's peak-memory pass.
 - [`skills/botfight/references/formatter.md`](skills/botfight/references/formatter.md): formatter mode.
+- [`skills/botfight/scripts/pr-activity.sh`](skills/botfight/scripts/pr-activity.sh): fetches every review thread, review, and comment on a PR and classifies each author (bot, botfight role, human, or outside human).
+- [`skills/botfight/scripts/idle.sh`](skills/botfight/scripts/idle.sh): decides whether a loop has gone idle.
+- [`skills/botfight/scripts/fingerprint.sh`](skills/botfight/scripts/fingerprint.sh): computes the reviewer's `scope_id` and the formatter's source digests.
 - [`skills/botfight/scripts/change-map.sh`](skills/botfight/scripts/change-map.sh): builds the formatter's change map from a PR's file list (needs only `gh`, `awk`, and `sort`).
 - [`skills/botfight-retro/SKILL.md`](skills/botfight-retro/SKILL.md): retro and the botfight checklist.
 - [`skills/botfight-retro/scripts/stack.sh`](skills/botfight-retro/scripts/stack.sh): lists the PR stack containing a PR (needs only `gh`, `awk`, and `sort`).
