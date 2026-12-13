@@ -16,6 +16,10 @@ Whenever the head adds or changes UI elements (components, screens, dialogs, for
 
 Whenever the head adds or changes code that loads, buffers, collects, copies, or caches data within the review scope, read [peak-memory.md](peak-memory.md) and make one pass for reductions in peak memory consumption that cause no significant regression. This pass runs under the same briefs and areas as the state-machine check.
 
+### Botfight checklist
+
+When the repository has a botfight checklist (located as `SKILL.md`, "Botfight checklist", describes), read it at the reviewed head SHA. Check the head against every `## Rules` entry that falls within the review scope: all of them under a general brief, only those in scope under a focused or limited brief or a `--skills` area. A finding a rule caught names that rule after its title (`Checklist: <rule>`), so the fixer and a later retro can see which rules earn their place. Entries under `## Intentional` apply to every scope: those patterns are deliberate here and are not findings. The review summary states how many rules were checked.
+
 ### Skill-based scopes
 
 With `--skills`, split the list on commas and trim each area. Each area is its own scope, with the area text as its brief. For each area, choose the available skill whose name or description best covers it; the match need not be exact (`ui polish` can match a skill named `ui-review` or one described as UI and UX polish). Load that skill and review the head as it directs, within the area. When no available skill reasonably covers an area, do not review it from general knowledge: report it to the user as an uncovered area so the repository can add a skill for it, and continue with the other areas.

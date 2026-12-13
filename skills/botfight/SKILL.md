@@ -30,6 +30,7 @@ A loop whose bots have gone quiet only burns tokens and time, so every mode, and
 
 - fixer replies, which answer findings rather than raise them;
 - formatter comments, which restate findings;
+- retro comments, which summarize a finished review;
 - review completion summaries that report zero findings.
 
 Each check, compute `last activity` as the newest of: the `createdAt` of those comments and reviews on the PR, the time the current head was pushed, and `started`. For the push time, use the later of the head commit's `committedDate` and the newest `HeadRefForcePushedEvent` in the PR timeline. If `now − last activity` is at least the idle duration, exit with the reason **idle**. Human comments and CI changes do not reset the clock, but a push does, so review bots get the full idle duration to respond to every new head. Because the clock is read from the PR rather than carried, every mode watching the same PR reaches the same answer.
@@ -53,14 +54,14 @@ Each check, compute `last activity` as the newest of: the `createdAt` of those c
 
 ## Fixer iteration
 
-Each iteration addresses the existing PR: gather unresolved review threads, CI status, and top-level comments; fix; run the repository's documented verification (the checks its `AGENTS.md` requires); push. Botfight gathers unresolved threads whether or not they are outdated, because a push can outdate a reviewer finding before it is scored; for an outdated thread, check whether the current code still has the issue: if it does, score it as usual; if a later commit already removed it, the finding is addressed — reply naming that commit and resolve the thread. Every iteration follows three rules:
+Each iteration addresses the existing PR: gather unresolved review threads, CI status, and top-level comments; fix; run the repository's documented verification (the checks its `AGENTS.md` requires) and check the iteration's changes against every rule in the [botfight checklist](#botfight-checklist), when the repository has one; push. Botfight gathers unresolved threads whether or not they are outdated, because a push can outdate a reviewer finding before it is scored; for an outdated thread, check whether the current code still has the issue: if it does, score it as usual; if a later commit already removed it, the finding is addressed — reply naming that commit and resolve the thread. Every iteration follows three rules:
 
 ### 1. Classify every author first
 
 For each thread and top-level comment, decide **bot or human** before doing anything else:
 
 - Bot: GitHub account type `Bot`, login ending in `[bot]`, or a known review/CI bot (`github-actions`, `vercel`, `render`).
-- Botfight comments from the user's account with the fixer, reviewer, or formatter footer defined below also count as bot comments, including findings from a separate reviewer session. Formatter comments are restatements, not findings: don't score, reply to, or count them, and they don't stop a bot thread from being resolved. A quoted footer or bare mention of botfight does not count. Unsigned comments from that same account remain human.
+- Botfight comments from the user's account with the fixer, reviewer, or formatter footer defined below also count as bot comments, including findings from a separate reviewer session. Formatter comments are restatements, not findings: don't score, reply to, or count them, and they don't stop a bot thread from being resolved. Retro comments, from the user's account with the `🤖 botfight retro` footer, are status records like review completion summaries. A quoted footer or bare mention of botfight does not count. Unsigned comments from that same account remain human.
 - Everything else — including any account you are not sure about — is **human**.
 
 Classify **whole threads, not openers**: a thread is a bot thread only if every comment in it is from a bot. One human reply anywhere in a bot-opened thread makes the entire thread human — report it, act on nothing in it, resolve nothing in it — even if you already scored the bot's finding. Signed reviewer findings receive the same scoring and handling as other bot findings. Review completion summaries, including zero-findings summaries, are status records and require no reply or fix.
@@ -113,6 +114,12 @@ Formatter uses:
 🤖 botfight formatter · <agent harness> (<exact model id when available>)
 ```
 
+## Botfight checklist
+
+A repository can keep a **botfight checklist**: a short list of review rules, each learned from a mistake review caught, maintained with the user through the sibling `botfight-retro` skill. Locate it through the root `AGENTS.md` (or `CLAUDE.md`): a line there pointing to a checklist names its path. Without such a line, use `docs/botfight-checklist.md` when it exists. No file means no checklist.
+
+The checklist has two sections. Each entry under `## Rules` is a rule to verify against changed code; each entry under `## Intentional` names a pattern that is deliberate in this repository, so it is not a finding. The fixer checks its own changes against the rules before every push; the reviewer checks every rule as described in [references/reviewer.md](references/reviewer.md).
+
 ## Fixer exit report
 
 - Why the loop ended (clean / idle / deadline / merged / blocked) and iterations run.
@@ -120,6 +127,17 @@ Formatter uses:
 - **Human items awaiting the user**, quoted, each with its draft reply.
 - Any frozen code areas from human-vs-bot conflicts.
 - CI status, and whether this loop's title prefix was removed. If another loop owns the prefix, report that it was left untouched.
+- **Retro prompt**, always, as the report's last line. See [Retro prompt](#retro-prompt).
+
+### Retro prompt
+
+Every fixer exit report ends by offering the user a retro (`/botfight-retro`, the sibling `botfight-retro` skill), which turns what review uncovered into [botfight checklist](#botfight-checklist) rules and `AGENTS.md` guidelines the user approves. Always offer it, on every exit; never start one. Pick the wording by checking the PR's stack with `sh <skill-dir>/../botfight-retro/scripts/stack.sh <owner>/<repo> <number>`:
+
+- **Stack finished**: the PR merged and no PR in the stack is open. "The stack has merged. Run `/botfight-retro` now? It covers all N PRs."
+- **Strong evidence**: this run fixed a finding scored 8 or higher, or fixed three or more findings that share one root cause. Name it, then: "A retro now could keep the rest of the stack from repeating it. Run `/botfight-retro`?"
+- **Otherwise**: "`/botfight-retro` is available now; it gives better results once the stack has merged."
+
+If the script fails, use the PR alone: merged means stack finished.
 
 ## Fixer red flags — stop, you're rationalizing
 
