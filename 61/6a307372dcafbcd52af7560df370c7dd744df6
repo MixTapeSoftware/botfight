@@ -1,0 +1,23 @@
+skills/botfight/references/reviewer.md
+  s_affc2e42d0e609::t_bf44b410f6f2b7 21
+skills/botfight-retro/scripts/stack.sh
+  s_affc2e42d0e609::t_fe7a639235d801 36,48
+skills/botfight/SKILL.md
+  s_affc2e42d0e609::t_bf44b410f6f2b7 121-122
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "616a307372dcafbcd52af7560df370c7dd744df6",
+  "prompts": {},
+  "sessions": {
+    "s_affc2e42d0e609": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "337f76a5-96ab-49dc-9c3d-3cfb37fc760d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chad Fennell <chadfennell@users.noreply.github.com>"
+    }
+  }
+}
