@@ -33,7 +33,7 @@ target=$2
 body=$(mktemp)
 trap 'rm -f "$body"' EXIT
 cat > "$body" <<EOF
-{"query":"query(\$owner:String!,\$name:String!){repository(owner:\$owner,name:\$name){defaultBranchRef{name} pullRequests(first:100,orderBy:{field:CREATED_AT,direction:DESC}){nodes{number state isCrossRepository headRefName baseRefName timelineItems(itemTypes:[BASE_REF_CHANGED_EVENT],last:1){nodes{... on BaseRefChangedEvent{previousRefName}}}}}}}","variables":{"owner":"$owner","name":"$name"}}
+{"query":"query(\$owner:String!,\$name:String!){repository(owner:\$owner,name:\$name){defaultBranchRef{name} pullRequests(first:100,orderBy:{field:CREATED_AT,direction:DESC}){nodes{number state isCrossRepository headRefName baseRefName timelineItems(itemTypes:[BASE_REF_CHANGED_EVENT,AUTOMATIC_BASE_CHANGE_SUCCEEDED_EVENT],last:1){nodes{... on BaseRefChangedEvent{previousRefName} ... on AutomaticBaseChangeSucceededEvent{oldBase}}}}}}}","variables":{"owner":"$owner","name":"$name"}}
 EOF
 
 # Fetch before the pipeline: POSIX sh has no pipefail, so a gh failure inside
@@ -45,7 +45,7 @@ rows=$(gh api graphql --input "$body" --jq '
     (.data.repository.pullRequests.nodes[]
      | [.number, .state, .headRefName,
         (if .baseRefName == $default and (.timelineItems.nodes | length) > 0
-         then .timelineItems.nodes[0].previousRefName
+         then (.timelineItems.nodes[0] | .previousRefName // .oldBase)
          else .baseRefName end),
         .isCrossRepository]
      | @tsv)')
