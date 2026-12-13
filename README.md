@@ -172,6 +172,8 @@ Given one PR, retro covers its whole stack, found by following base branches (in
 
 Retro also proposes deleting checklist rules that a lint rule or test now enforces, so the list stays short.
 
+Before proposing anything, retro weighs at least two fixes for each lesson and tests the one it picks against every instance. Each proposal explains, in plain English, what went wrong and why this fix beat the alternative. Where they help, it adds a short code snippet, an ASCII table or diagram, or, for an important decision that rests on a fact you might doubt, a link to a primary source.
+
 You accept, edit, or reject each proposal. Retro writes only what you accept, on a `botfight-retro/<PR>` branch, and asks before committing, opening a PR, or posting its summary comment (with a `🤖 botfight retro` footer) on the top PR of the stack. The first accepted checklist rule creates the file, with a header saying where it came from, and adds a line to `AGENTS.md` telling agents to read it before opening or reviewing a PR.
 
 The checklist closes the loop: reviewer checks every new PR against its rules and names the rule in any finding it causes, and fixer checks its own changes before every push.
