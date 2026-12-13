@@ -83,7 +83,7 @@ Each iteration addresses the existing PR: gather unresolved review threads, CI s
 
 For each thread and top-level comment, decide **bot or human** before doing anything else. Gather them with `scripts/pr-activity.sh` and take each author's `class` and each thread's `class` from its output; the rules below define what the script computes. A class of `human` or `outside-human` is human; `bot`, `fixer`, `reviewer`, `formatter`, and `retro` are bot. A review with class `none` is an empty shell for its inline comments.
 
-- Bot: GitHub account type `Bot`, login ending in `[bot]`, or a known review/CI bot (`github-actions`, `vercel`, `render`).
+- Bot: GitHub account type `Bot`. GitHub Apps such as `github-actions`, `vercel`, and `render` have this type, and their logins carry no `[bot]` suffix in GraphQL. A login alone never makes an author a bot: anyone can register a `User` account named like a bot.
 - Botfight comments from the user's account with the fixer, reviewer, or formatter footer defined below also count as bot comments, including findings from a separate reviewer session. Formatter comments are restatements, not findings: don't score, reply to, or count them, and they don't stop a bot thread from being resolved. Retro comments, from the user's account with the `🤖 botfight retro` footer, are status records like review completion summaries. A quoted footer or bare mention of botfight does not count. Unsigned comments from that same account remain human.
 - Everything else — including any account you are not sure about — is **human**.
 

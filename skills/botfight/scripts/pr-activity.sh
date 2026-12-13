@@ -21,8 +21,8 @@
 #   fixer, reviewer, formatter, retro  the viewer's own comment ending in that
 #                                      botfight footer ("---" then
 #                                      "🤖 botfight[ <role>] · ...")
-#   bot            a Bot account, a login ending in [bot], or github-actions,
-#                  vercel, or render
+#   bot            a Bot account (__typename Bot); a login alone never
+#                  counts, since anyone can register a bot-like User name
 #   human          anyone else with write access (OWNER, MEMBER, COLLABORATOR)
 #   outside-human  anyone else
 # Markers (<!-- ... -->) after the footer are ignored. A review with an empty
@@ -73,8 +73,7 @@ def class:
   (.author.login // "ghost") as $login
   | (if $login == "@VIEWER@" then footer_role else null end) as $role
   | if $role then $role
-    elif .author.__typename == "Bot" or ($login | endswith("[bot]"))
-         or ($login | IN("github-actions", "vercel", "render")) then "bot"
+    elif .author.__typename == "Bot" then "bot"
     elif .authorAssociation | IN("OWNER", "MEMBER", "COLLABORATOR") then "human"
     else "outside-human" end;
 def emit:

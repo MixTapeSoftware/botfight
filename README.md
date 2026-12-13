@@ -85,7 +85,7 @@ Each iteration gathers unresolved review threads (outdated ones included), CI st
 
 ### 1. Classify every author as bot or human
 
-- **Bot**: GitHub `Bot` accounts, logins ending in `[bot]`, known review/CI bots (`github-actions`, `vercel`, `render`), and comments from your account that carry a botfight attribution footer.
+- **Bot**: GitHub `Bot` accounts (GitHub Apps such as `github-actions`, `vercel`, and `render`), and comments from your account that carry a botfight attribution footer. A `User` account is never a bot because of its login.
 - **Human**: everyone else, including any account botfight is unsure about.
 
 Whole threads are classified, not just their first comment. One human reply in a bot thread makes the entire thread human.
