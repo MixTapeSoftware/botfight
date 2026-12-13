@@ -91,12 +91,14 @@ Against what already exists:
 - When an existing rule covers the lesson, add nothing. If the new instance is clearer evidence than the rule's current example, propose swapping the example. If the lesson recurred although the rule existed, say so in the report: the rule may need sharper wording, which you can propose as a replacement.
 - For each existing checklist rule, propose **deleting** it when the repository now enforces it mechanically (a lint rule, type, or test you can point to) or the code it describes is gone. Deletions do not count toward the cap.
 
+Think each lesson through before proposing anything. Trace it to the root cause: the decision or missing knowledge that let the mistake in, not the line that showed it. Weigh at least two fixes, for example a lint rule against a test, or a shared helper against a checklist rule. Then test the one you pick against every instance in the evidence: it must catch each one, and it must not flag correct code elsewhere in the repository. Keep the losing alternative and the reason it lost; the report needs both.
+
 Write each rule the way the file's existing rules are written, and:
 
 - State the target behaviour positively ("retry only idempotent requests"), not the bug.
 - Name the principle, not the incident; the incident goes in the evidence sentence.
 
-Done when: every lesson above the bar has a destination, every written proposal has exact text or code and a target file, and every existing checklist rule has been checked for deletion.
+Done when: every lesson above the bar has a destination, a rejected alternative, and a fix tested against each of its instances; every written proposal has exact text or code and a target file; and every existing checklist rule has been checked for deletion.
 
 ### 5. Ask the user
 
@@ -106,6 +108,16 @@ Present the retro, short:
 2. Each written proposal and each deletion: destination, target file and section, the exact text (or the replaced and replacing text), and its evidence as links, with count and highest score.
 3. Process lessons, as descriptions.
 4. One-offs and deferred lessons, as counts with one line each.
+
+Explain each proposal so the user can decide without opening the links:
+
+- **What went wrong**, in one or two sentences of plain English: what the code did, what it should have done, and what that cost or could have cost. Use everyday words. Keep a technical term only when the fix depends on it, and say what it means in the same sentence.
+- **Code**: a few lines showing the mistake and the fix, trimmed to the lines that matter, when that is quicker to read than a sentence.
+- **A picture**: an ASCII table or diagram when the lesson has a shape that prose blurs, such as an ordering or race (a timeline), a data flow, or which cases a check covers (a table).
+- **Why this fix**: one sentence naming the alternative you rejected and why it lost.
+- **Source**: a link to a primary source (official docs, a spec, a security advisory) only when an important decision rests on a fact the user may doubt or cannot easily check, such as a library default or a platform's security behaviour. At most one per proposal; most need none.
+
+Keep each proposal to what fits on one screen. Cut any sentence that repeats the evidence or the proposal text.
 
 Ask for a decision on each written proposal and deletion: **accept**, **edit** (the user supplies or approves new text), or **reject** (record the user's reason if they give one). Use the harness's question tool when it has one. Wait for an answer on every proposal; a proposal without an answer is rejected.
 
@@ -143,7 +155,7 @@ If nothing was accepted, skip to the retro comment.
 **Retro comment**: one top-level comment on the top PR, from the user's account:
 
 - PRs covered.
-- Accepted rules, notes, guidelines, and deletions, with the PR link.
+- Accepted checks, rules, notes, guidelines, and deletions, each with one plain-English sentence on what went wrong, and the PR link.
 - Rejected proposals, each with the user's reason when given.
 - Process lessons.
 - One-offs and deferred lessons, as counts.
