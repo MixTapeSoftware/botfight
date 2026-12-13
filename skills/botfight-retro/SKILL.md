@@ -114,9 +114,9 @@ Done when: every proposal has a recorded decision.
 If nothing was accepted, skip to the retro comment.
 
 1. With a clean working tree, fetch and create a branch `botfight-retro/<top-PR-number>` from the latest default branch. With uncommitted changes present, stop and ask the user how to proceed.
-2. Apply the accepted changes. When an accepted checklist rule or reviewer note finds no checklist, create `docs/botfight-checklist.md` in the format below and add this pointer to the root agent instructions file, near its other workflow rules:
+2. Apply the accepted changes. When an accepted checklist rule or reviewer note finds no checklist, create `botfight-checklist.md` in the repository root (not under `docs/`, which some repositories ignore in git) in the format below and add this pointer to the root agent instructions file, near its other workflow rules:
 
-   > Before you open a PR, and when you review one, read `docs/botfight-checklist.md`. It lists mistakes review has caught, each with the rule that prevents it.
+   > Before you open a PR, and when you review one, read `botfight-checklist.md`. It lists mistakes review has caught, each with the rule that prevents it.
 
 3. Show the user the diff, including the pointer when added.
 4. Show the retro comment (below) as it would be posted.

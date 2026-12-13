@@ -164,7 +164,7 @@ After a fight, especially across a stack of PRs, `/botfight-retro` looks back at
 
 Given one PR, retro covers its whole stack, found by following base branches (including bases GitHub retargeted after a merge); `--only` limits it to that PR. It reads every bot finding, how fixer scored and handled it, and what humans caught, then groups findings by root cause. Only lessons that recurred, scored 8 or higher, or came from a human become proposals, at most five per retro. Each proposal goes to one place:
 
-- **Checklist rule** (most lessons): a rule you can check against finished code, such as an edge case, a loading/failed/empty state, or a library default. It goes in the **botfight checklist**, `docs/botfight-checklist.md`.
+- **Checklist rule** (most lessons): a rule you can check against finished code, such as an edge case, a loading/failed/empty state, or a library default. It goes in the **botfight checklist**, `botfight-checklist.md` in the repository root.
 - **Reviewer note**: something bots keep flagging that is intentional in this repository. It goes in the checklist's `Intentional` section.
 - **Guideline**: a convention that shapes how code is written from the start. It goes in `AGENTS.md` (or the nearest nested one), beside the convention it extends.
 - **Check**: a lint rule, type, or test that would catch it better than prose. Described, not written.

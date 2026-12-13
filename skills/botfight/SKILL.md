@@ -116,7 +116,7 @@ Formatter uses:
 
 ## Botfight checklist
 
-A repository can keep a **botfight checklist**: a short list of review rules, each learned from a mistake review caught, maintained with the user through the sibling `botfight-retro` skill. Locate it through the root `AGENTS.md` (or `CLAUDE.md`): a line there pointing to a checklist names its path. Without such a line, use `docs/botfight-checklist.md` when it exists. No file means no checklist.
+A repository can keep a **botfight checklist**: a short list of review rules, each learned from a mistake review caught, maintained with the user through the sibling `botfight-retro` skill. Locate it through the root `AGENTS.md` (or `CLAUDE.md`): a line there pointing to a checklist names its path. Without such a line, use `botfight-checklist.md` in the repository root when it exists. No file means no checklist.
 
 The checklist has two sections. Each entry under `## Rules` is a rule to verify against changed code; each entry under `## Intentional` names a pattern that is deliberate in this repository, so it is not a finding. The fixer checks its own changes against the rules before every push; the reviewer checks every rule as described in [references/reviewer.md](references/reviewer.md).
 
