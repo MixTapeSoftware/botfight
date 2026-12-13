@@ -13,7 +13,9 @@
 # Output is tab-separated, one PR per line, ordered by depth then number:
 #   NUMBER  STATE  DEPTH  HEAD  STACK-BASE
 # STATE is OPEN, CLOSED, or MERGED; DEPTH 0 is the bottom of the stack.
-# Only the 100 most recently created same-repository PRs are considered.
+# Only the 100 most recently created PRs are considered. A PR from a fork
+# stands alone: fork heads never join a stack. The stack holds the PR, the PRs
+# below it, and every PR above it; siblings of the PRs below it are left out.
 
 set -eu
 
@@ -36,37 +38,54 @@ EOF
 
 # Fetch before the pipeline: POSIX sh has no pipefail, so a gh failure inside
 # the pipeline would be masked. With set -e, a failing command substitution in
-# an assignment exits here instead.
+# an assignment exits here instead. The first line is the default branch name.
 rows=$(gh api graphql --input "$body" --jq '
   .data.repository.defaultBranchRef.name as $default
-  | .data.repository.pullRequests.nodes[]
-  | select(.isCrossRepository | not)
-  | [.number, .state, .headRefName,
-     (if .baseRefName == $default and (.timelineItems.nodes | length) > 0
-      then .timelineItems.nodes[0].previousRefName
-      else .baseRefName end)]
-  | @tsv')
+  | $default,
+    (.data.repository.pullRequests.nodes[]
+     | [.number, .state, .headRefName,
+        (if .baseRefName == $default and (.timelineItems.nodes | length) > 0
+         then .timelineItems.nodes[0].previousRefName
+         else .baseRefName end),
+        .isCrossRepository]
+     | @tsv)')
 
 stack=$(printf "%s\n" "$rows" |
 awk -F '\t' -v OFS='\t' -v target="$target" '
-  NF == 4 {
-    n = $1; state[n] = $2; head[n] = $3; base[n] = $4; seen[n] = 1
+  NR == 1 { def = $0; next }
+  NF == 5 {
+    n = $1
+    # A fork head is never part of a stack; a fork target stands alone.
+    if ($5 == "true" && n != target) next
+    state[n] = $2; head[n] = $3; base[n] = $4; seen[n] = 1; cross[n] = $5
     # A reused branch name maps to its newest PR.
-    if (!($3 in by_head) || n + 0 > by_head[$3] + 0) by_head[$3] = n
+    if ($5 != "true" && (!($3 in by_head) || n + 0 > by_head[$3] + 0)) by_head[$3] = n
   }
   END {
     if (!(target in seen)) {
-      print "stack.sh: PR " target " is not among the 100 most recent same-repository PRs" > "/dev/stderr"
+      print "stack.sh: PR " target " is not among the 100 most recent PRs" > "/dev/stderr"
       exit 1
     }
-    # Walk down to the bottom of the stack.
-    bottom = target; guard = 0
-    while ((base[bottom] in by_head) && by_head[base[bottom]] != bottom && guard++ < 100)
-      bottom = by_head[base[bottom]]
-    # Walk up from the bottom, breadth first, recording depth.
-    depth[bottom] = 0; queue[1] = bottom; qn = 1
-    for (qi = 1; qi <= qn; qi++) {
+    if (cross[target] == "true") {
+      print target, state[target], 0, head[target], base[target]
+      exit
+    }
+    # Walk down from the target to the bottom, recording its ancestors. A base
+    # that is the default branch ends the walk even when some PR (a promotion
+    # PR, say) has the default branch as its head.
+    chain[0] = target; on_chain[target] = 1; k = 0
+    while (k < 100) {
+      b = base[chain[k]]
+      if (b == def || !(b in by_head) || (by_head[b] in on_chain)) break
+      chain[++k] = by_head[b]; on_chain[chain[k]] = 1
+    }
+    qn = 0
+    for (i = k; i >= 0; i--) { depth[chain[i]] = k - i; queue[++qn] = chain[i] }
+    # Walk up from the target only, breadth first, so siblings of its
+    # ancestors stay out. Branches above the target are all included.
+    for (qi = qn; qi <= qn; qi++) {
       p = queue[qi]
+      if (head[p] == def) continue
       for (c in seen)
         if (!(c in depth) && base[c] == head[p] && by_head[head[p]] == p) {
           depth[c] = depth[p] + 1; queue[++qn] = c
