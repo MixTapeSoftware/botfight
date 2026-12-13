@@ -11,7 +11,7 @@ A retro reads what review uncovered on a PR or a stack of PRs (bot findings, how
 
 Every rule costs attention on every future review, so the bar is high and the output is small. A retro that proposes nothing because nothing recurred is a good retro.
 
-Through `gh`, send every request body, including read-only GraphQL queries, as a JSON file with `gh api <endpoint> --input <file>.json`, never with `-f`/`-F` field flags.
+Through `gh`, send every request body, including read-only GraphQL queries, as a JSON file with `gh api <endpoint> --input <file>.json`, never with `-f`/`-F` field flags. Keep those files in `$(git rev-parse --git-common-dir)/botfight/<top PR-number>/retro/`, never in a directory a botfight loop might also use.
 
 ## Invocation
 

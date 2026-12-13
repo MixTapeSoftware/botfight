@@ -11,6 +11,17 @@ Botfight has three modes, plus a launcher that runs them together: **fixer** (th
 
 All modes read review threads through GraphQL and post reviews and replies with request bodies. Through `gh`, send each body, including read-only GraphQL queries, as a JSON file with `gh api <endpoint> --input <file>.json` and never with `-f`/`-F` field flags, following the `gh api` rules in the root `AGENTS.md`.
 
+### Work files
+
+Several botfight loops can run at once, on one PR or several, so each keeps its request bodies, query results, and other work files in a directory of its own and never writes anywhere another loop might:
+
+```sh
+dir="$(git rev-parse --git-common-dir)/botfight/<PR-number>/<role>"
+mkdir -p "$dir"
+```
+
+`<role>` is `fixer`, `formatter`, `reviewer-general`, or `reviewer-<first 12 characters of scope_id>`; a `--skills` reviewer uses each area's own scope there, and sub-agents write inside their parent's directory. Never read another role's files, and never commit any of them. The directory sits under the repository's git directory, so it is never part of the working tree, and every worktree of the repository shares it.
+
 ## Invocation and loop state
 
 - With no arguments at all, `/botfight` runs the launcher. `/botfight all [<interval> <duration>] [--idle <duration>] [--model <role>=<model>[@<effort>], ...]` does the same with explicit timing or models. See [references/launcher.md](references/launcher.md).

@@ -71,7 +71,7 @@ The launcher is the **rotation coordinator**. It owns the deadline, the PR title
 
 ### State
 
-Keep the state in `$(git rev-parse --git-common-dir)/botfight/<PR-number>/rotation.json` and rewrite it after every pass, so a compacted or restarted coordinator can recover it. Formatter hand-off files go in the same directory. Never commit them. State:
+Keep the state in `$(git rev-parse --git-common-dir)/botfight/<PR-number>/rotation.json` and rewrite it after every pass, so a compacted or restarted coordinator can recover it. Each pass agent keeps its work files in its role's directory beneath it, as `SKILL.md` describes under "Work files"; formatter hand-off files (`sources.json`, `change-map.txt`, `formatted.json`) go in `formatter/`. Never commit them. State:
 
 - PR URL, deadline, interval, idle duration, `started` time, models per role, round count.
 - Fixer: original title, previous head SHA, last push time, frozen areas, human items with draft replies, findings fixed and declined.
