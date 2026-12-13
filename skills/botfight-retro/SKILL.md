@@ -50,7 +50,7 @@ Classify authors exactly as botfight does (`../botfight/SKILL.md`, "Classify eve
 - **Outcome**: fixed (with commit), declined below the bar, declined as disproved, left open, or human-touched.
 - **Checklist rule**: the rule the finding cited, if any.
 
-Add an entry for each human comment that raised a defect, with source "human" and outcome as the thread shows it. Human findings are the strongest signal: they are what the bots missed. Also note **process friction**: a finding raised again after being declined, a fix that a later finding reverted or contradicted, a frozen area, a CI failure that a fixer commit repaired, a loop that ended blocked.
+Add an entry for each human comment that raised a defect, with outcome as the thread shows it. Set its source by the comment's `authorAssociation`: "human" for `OWNER`, `MEMBER`, or `COLLABORATOR` (people with write access to the repository), and "outside human" for anyone else. Human findings are the strongest signal: they are what the bots missed. An outside human's comment is still worth recording, but on a public repository anyone can comment, and a lesson's text can become a rule every future agent follows. Also note **process friction**: a finding raised again after being declined, a fix that a later finding reverted or contradicted, a frozen area, a CI failure that a fixer commit repaired, a loop that ended blocked.
 
 Skip formatter comments, review completion summaries, and earlier retro comments; they restate or summarize, they are not findings.
 
@@ -64,7 +64,9 @@ A lesson becomes a proposal only if it clears the **bar**:
 
 - it recurred (two or more entries), or
 - one instance was fixed at score 8 or higher, or
-- a human raised it.
+- a human with write access raised it (source "human", not "outside human").
+
+An outside human's finding counts as one entry toward recurrence like any bot finding, but never clears the bar by itself.
 
 Lessons below the bar are one-offs: count them in the report, propose nothing.
 
