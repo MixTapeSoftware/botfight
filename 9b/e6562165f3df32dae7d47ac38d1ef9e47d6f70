@@ -1,0 +1,36 @@
+README.md
+  s_affc2e42d0e609::t_52913597cc1fa2 159,167-168,206-208,215-217
+skills/botfight/references/formatter.md
+  s_affc2e42d0e609::t_b7e7920bb3f221 36,64,104-105,113
+skills/botfight/scripts/idle.sh
+  s_affc2e42d0e609::t_40677469b93c47 1-67
+skills/botfight/references/reviewer.md
+  s_affc2e42d0e609::t_b7e7920bb3f221 29,44
+skills/botfight/scripts/fingerprint.sh
+  s_affc2e42d0e609::t_66f1cdb2e8a240 1-47
+skills/botfight/scripts/pr-activity.sh
+  s_affc2e42d0e609::t_d71f4c9fa202e8 4,32-37,41-42,44,80-86,100,122,130,137,142
+  s_affc2e42d0e609::t_ff5fd159d9fe4e 28-29,67-68,136
+  s_affc2e42d0e609::t_02578a5f7deaee 94-99
+  s_affc2e42d0e609::t_8cebc8b53d7546 70
+  s_affc2e42d0e609::t_f111e55b5d377e 1-3,5-27,30-31,38-40,43,45-66,69,71-79,87-93,101-121,123-129,131-135,138-141
+skills/botfight/SKILL.md
+  s_affc2e42d0e609::t_b7e7920bb3f221 12-13,15-22,51,53-57,59,84
+  s_affc2e42d0e609::t_c8f0af66380a08 14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9be6562165f3df32dae7d47ac38d1ef9e47d6f70",
+  "prompts": {},
+  "sessions": {
+    "s_affc2e42d0e609": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "337f76a5-96ab-49dc-9c3d-3cfb37fc760d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chad Fennell <chadfennell@users.noreply.github.com>"
+    }
+  }
+}
