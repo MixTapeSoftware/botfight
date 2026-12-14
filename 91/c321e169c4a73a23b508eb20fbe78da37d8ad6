@@ -1,0 +1,21 @@
+skills/botfight/references/launcher.md
+  s_affc2e42d0e609::t_cf3714d86f0911 78,86,91
+skills/botfight/references/reviewer.md
+  s_affc2e42d0e609::t_3e70e808a5d669 21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "91c321e169c4a73a23b508eb20fbe78da37d8ad6",
+  "prompts": {},
+  "sessions": {
+    "s_affc2e42d0e609": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "337f76a5-96ab-49dc-9c3d-3cfb37fc760d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chad Fennell <chadfennell@users.noreply.github.com>"
+    }
+  }
+}
