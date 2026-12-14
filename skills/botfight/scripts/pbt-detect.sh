@@ -77,7 +77,7 @@ find . \( -name node_modules -o -name .git -o -name vendor -o -name target -o -n
 				'jsverify="jsverify"[[:space:]]*:' ;;
 		pyproject.toml | requirements*.txt | setup.cfg | setup.py | Pipfile)
 			check "$f" python hypothesis hash \
-				'hypothesis=(^|[^A-Za-z0-9_-])[Hh]ypothesis([^A-Za-z0-9_-]|$)' ;;
+				'hypothesis=^[[:space:]]*[Hh]ypothesis[[:space:]]*([<>=!~;@[]|$)|["'"'"'][Hh]ypothesis[[:space:]]*([<>=!~;@["'"'"']|$)' ;;
 		Cargo.toml)
 			check "$f" rust proptest hash \
 				'proptest=^[[:space:]]*proptest[[:space:]]*(\.[[:space:]]*[A-Za-z_-]+[[:space:]]*)?=|^[[:space:]]*\[[^]]*\.proptest[[:space:]]*\]' \
