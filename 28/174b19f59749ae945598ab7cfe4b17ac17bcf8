@@ -1,0 +1,34 @@
+skills/botfight/references/properties.md
+  s_affc2e42d0e609::t_c7bbae8824c62a 5-6,15-21,25-32,47,51-61
+skills/botfight/SKILL.md
+  s_affc2e42d0e609::t_0980e2b0fd6c47 151
+  s_affc2e42d0e609::t_ade622c67d253e 95
+skills/botfight/references/reviewer.md
+  s_affc2e42d0e609::t_974bd418287e51 32
+skills/botfight-retro/SKILL.md
+  s_affc2e42d0e609::t_a71f1421747427 155-158
+  s_affc2e42d0e609::t_7936186f1b36aa 83
+  s_affc2e42d0e609::t_1ad817aa5ca67c 94
+  s_affc2e42d0e609::t_e2afbde0e9c2ce 141
+  s_affc2e42d0e609::t_b45c18cfd2f562 63-64
+  s_affc2e42d0e609::t_c3883598881a79 93
+  s_affc2e42d0e609::t_e0de223ca35b0c 133
+README.md
+  s_affc2e42d0e609::t_b92d17dc5ac121 96,178-179
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "28174b19f59749ae945598ab7cfe4b17ac17bcf8",
+  "prompts": {},
+  "sessions": {
+    "s_affc2e42d0e609": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "337f76a5-96ab-49dc-9c3d-3cfb37fc760d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chad Fennell <chadfennell@users.noreply.github.com>"
+    }
+  }
+}
