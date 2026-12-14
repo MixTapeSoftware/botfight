@@ -1,0 +1,26 @@
+skills/botfight-retro/SKILL.md
+  s_affc2e42d0e609::t_67b29ee2e5dcb0 96
+  s_affc2e42d0e609::t_0030335e17fca0 83
+.codex-plugin/plugin.json
+  s_affc2e42d0e609::t_0030335e17fca0 3
+README.md
+  s_affc2e42d0e609::t_0030335e17fca0 170
+.claude-plugin/plugin.json
+  s_affc2e42d0e609::t_0030335e17fca0 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d2c84c42966544b05f670601fc42cab63f814670",
+  "prompts": {},
+  "sessions": {
+    "s_affc2e42d0e609": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "337f76a5-96ab-49dc-9c3d-3cfb37fc760d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chad Fennell <chadfennell@users.noreply.github.com>"
+    }
+  }
+}
