@@ -1,0 +1,21 @@
+{
+  "viewports": [375, 768, 1280],
+  "height": 800,
+  "frozenTime": "2026-01-01T12:00:00Z",
+  "clsMax": 0.1,
+  "tolerance": { "movePx": 24, "resizePct": 15 },
+  "pages": [
+    {
+      "name": "home",
+      "path": "/",
+      "track": ["site-nav", "hero-cta", { "id": "desktop-menu", "minWidth": 768 }]
+    },
+    {
+      "name": "checkout",
+      "path": "/checkout",
+      "ready": "[data-testid=pay-button]",
+      "track": ["order-summary", "pay-button"],
+      "screenshot": true
+    }
+  ]
+}

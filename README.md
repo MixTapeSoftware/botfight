@@ -40,7 +40,7 @@ Pull new versions with `codex plugin marketplace upgrade botfight`. In a Codex s
 
 ### Other agents
 
-Copy `skills/botfight` and `skills/botfight-retro` into the agent's skills folder. Botfight's exit report uses the retro skill's stack script.
+Copy `skills/botfight`, `skills/botfight-retro`, and `skills/ui-guard` into the agent's skills folder. Botfight's exit report uses the retro skill's stack script.
 
 ## Requirements
 
@@ -74,6 +74,7 @@ All modes check every **5 minutes** for **1.5 hours** unless told otherwise. The
 | `/botfight reviewer 42 5m 1h --skills security, ui polish` | One separate review per area, each guided by the closest matching repository skill. |
 | `/botfight formatter 42` | Keep PR #42's note current and clarify its bot comments. |
 | `/botfight-retro` | Retro on the current branch's PR and its stack. |
+| `/ui-guard` | Set up deterministic UI regression checks in a web repository. |
 
 You can also trigger it in plain language, e.g. "run botfight", "fight the bots on this PR", or "botfight reviewer".
 
@@ -180,6 +181,23 @@ The checklist closes the loop: reviewer checks every new PR against its rules an
 
 Retro never starts itself. Every fixer exit report ends by offering it: strongly once the whole stack has merged, or when the run fixed something serious enough that the rest of the stack could repeat it.
 
+## UI guard
+
+UI changes are hard to review from a diff. `/ui-guard` sets up a Playwright suite in a web repository that catches UI regressions deterministically: no model judgement, the same answer every run. It checks each key page at several window widths:
+
+| Tier | Catches | Baseline |
+| --- | --- | --- |
+| Invariants | Sideways scrolling, covered buttons, tracked elements missing or cut off, content jumping while loading | None |
+| Structure | Buttons, labels, and headings added, removed, or reordered | Accessibility tree |
+| Positions | Tracked elements moving, resizing, or dropping below the first screen | Element positions |
+| Pixels | Visual changes, on pages you opt in | Screenshots |
+
+Differences come out in plain English, such as `At 375px on checkout: "pay-button" now needs scrolling to see; it was visible on load`.
+
+Baselines are yours: the agent makes them with you during setup, in the same pinned Playwright image CI uses, and proves the suite is stable and catches a deliberate change before you commit it. After that, only a person updates them.
+
+In a botfight, reviewer reports CI's ui-guard result and every baseline the PR changed whenever a PR touches UI, so a PR that updates its own baselines still shows what it changed. Reviewer never runs the suite itself, because that would run the PR's code with your credentials. Fixer fixes layout problems, leaves every difference for you to approve, and never touches baselines. Retro routes UI lessons to new ui-guard pages or tracked elements.
+
 ## Attribution
 
 Every comment botfight posts ends with a footer, which is also how each mode recognizes the other's comments:
@@ -220,6 +238,9 @@ Botfight does anything it can decide mechanically with a bundled shell script, n
 - [`skills/botfight/scripts/change-map.sh`](skills/botfight/scripts/change-map.sh): builds the formatter's change map from a PR's file list (needs only `gh`, `awk`, and `sort`).
 - [`skills/botfight-retro/SKILL.md`](skills/botfight-retro/SKILL.md): retro and the botfight checklist.
 - [`skills/botfight-retro/scripts/stack.sh`](skills/botfight-retro/scripts/stack.sh): lists the PR stack containing a PR (needs only `gh`, `awk`, and `sort`).
+- [`skills/ui-guard/SKILL.md`](skills/ui-guard/SKILL.md): setting up and reading UI regression checks.
+- [`skills/ui-guard/templates/`](skills/ui-guard/templates/): the Playwright suite, config, and CI workflow it copies into a repository.
+- [`skills/ui-guard/scripts/compare-base.sh`](skills/ui-guard/scripts/compare-base.sh): runs the suite against another commit's baselines (needs `git`, `tar`, and the repository's Playwright).
 
 ## Releasing
 
