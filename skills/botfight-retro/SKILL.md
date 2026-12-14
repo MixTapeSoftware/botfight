@@ -78,7 +78,7 @@ Read the repository's agent instructions (the root `AGENTS.md`, or `CLAUDE.md` w
 
 | Destination | When | Proposal |
 | --- | --- | --- |
-| **Check** (first choice) | A lint rule, type, test, or CI script could catch the mistake mechanically. Prefer tooling the repository already has; a check that needs new tooling names it, and the user decides. | The exact check: target file, code, and the command that runs it. |
+| **Check** (first choice) | A lint rule, type, test, or CI script could catch the mistake mechanically. Prefer tooling the repository already has; a check that needs new tooling names it, and the user decides. For a UI lesson (layout, overflow, something moved or hidden), prefer a page or tracked element in ui-guard (`../ui-guard/SKILL.md`); in a repository without it, propose setting it up. | The exact check: target file, code, and the command that runs it. |
 | **Checklist rule** | No check can express it, but the mistake is visible in finished code: an edge case, a loading/failed/empty state, a library default, a clock or ordering assumption. | A rule under `## Rules` in the checklist. |
 | **Reviewer note** | Bots repeatedly raised something the code disproved or the fixer declined: the pattern is intentional here. | An entry under `## Intentional` in the checklist. |
 | **Guideline** | The lesson shapes how code is written from the start: a convention, a shared helper, a required approach. | A rule in the nearest agent instructions file covering the lesson's files, beside the convention it extends. |

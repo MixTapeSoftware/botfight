@@ -16,6 +16,16 @@ Whenever the head adds or changes UI elements (components, screens, dialogs, for
 
 Whenever the head adds or changes code that loads, buffers, collects, copies, or caches data within the review scope, read [peak-memory.md](peak-memory.md) and make one pass for reductions in peak memory consumption that cause no significant regression. This pass runs under the same briefs and areas as the state-machine check.
 
+### UI guard
+
+When the repository has `ui-guard/ui-guard.config.json` at the merge base and the head changes UI code or anything under `ui-guard/`, run the suite against the merge base's baselines, so a PR that updated its own baselines still shows what it changed:
+
+```sh
+sh <skill-dir>/../ui-guard/scripts/compare-base.sh <merge-base-sha>
+```
+
+Post its report as findings, quoting each report line, and start each finding's text with `UI guard:`. A layout problem (sideways scrolling, a covered control, a missing or cut-off element, layout shift) is an ordinary finding on the UI file most likely to cause it. Put all **differences** (moved, resized, gone, new, structure, pixels) in one finding on the most relevant changed UI file, saying that a person decides whether they are intended. When the suite cannot run here, say why in the review summary and leave the result to CI; never describe a run that did not happen.
+
 ### Botfight checklist
 
 When the repository has a botfight checklist (located as `SKILL.md`, "Botfight checklist", describes), read it at the merge base of the PR head with the default branch (see `SKILL.md`, "Botfight checklist", for why and for checklist changes in the PR). Check the head against every `## Rules` entry that falls within the review scope: all of them under a general brief, only those in scope under a focused or limited brief or a `--skills` area. A finding a rule caught names that rule after its title (`Checklist: <rule>`), so the fixer and a later retro can see which rules earn their place. Entries under `## Intentional` apply to every scope: those patterns are deliberate here and are not findings. The review summary states how many rules were checked.

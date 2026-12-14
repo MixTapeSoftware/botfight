@@ -1,0 +1,20 @@
+# ui-guard CI job. Set up by the ui-guard skill.
+# The image tag must match the repository's @playwright/test version exactly,
+# and baselines must be made in the same image, or fonts and rendering differ.
+name: ui-guard
+on: pull_request
+jobs:
+  ui-guard:
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.51.0-noble
+      options: --ipc=host
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci
+      - run: npx playwright test -c playwright.ui-guard.config.ts --reporter=line
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-guard-results
+          path: test-results/ui-guard/
