@@ -1,0 +1,25 @@
+skills/botfight/references/reviewer.md
+  s_affc2e42d0e609::t_1403a8390b9a6c 21,23-24,26
+README.md
+  s_affc2e42d0e609::t_0f01bd97fb1d16 199
+skills/ui-guard/templates/ui-guard.yml
+  s_affc2e42d0e609::t_0f01bd97fb1d16 6-8,17-18
+skills/ui-guard/SKILL.md
+  s_affc2e42d0e609::t_0f01bd97fb1d16 62-64
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9f8067684e83b5d52a7df2211dc2798a344df6fa",
+  "prompts": {},
+  "sessions": {
+    "s_affc2e42d0e609": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "337f76a5-96ab-49dc-9c3d-3cfb37fc760d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chad Fennell <chadfennell@users.noreply.github.com>"
+    }
+  }
+}
