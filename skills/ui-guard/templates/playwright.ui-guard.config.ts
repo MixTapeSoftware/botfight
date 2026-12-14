@@ -29,7 +29,9 @@ export default defineConfig({
   webServer: {
     command: 'npm run start', // the command that serves the app with fixed test data
     url: baseURL,
-    reuseExistingServer: !process.env.CI,
+    // Always start a fresh server with fixed data; a server already on the port
+    // may be another checkout or real data. UI_GUARD_REUSE_SERVER=1 opts in.
+    reuseExistingServer: process.env.UI_GUARD_REUSE_SERVER === '1',
     timeout: 120_000,
   },
 });

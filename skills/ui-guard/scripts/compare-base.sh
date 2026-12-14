@@ -5,6 +5,7 @@
 # BASE-REF (usually the merge base with the default branch), so every UI
 # change the branch makes is reported, even when the branch also updated its
 # own baselines. Prints Playwright's line report; exits nonzero on any change.
+# Snapshot updates stay off even if PLAYWRIGHT-ARGS ask for them.
 # Needs git, tar, and the repository's own npx and Playwright.
 set -eu
 
@@ -27,4 +28,4 @@ if git cat-file -e "$base:$dir/baselines" 2>/dev/null; then
 fi
 
 UI_GUARD_DIR="$PWD/$dir" UI_GUARD_BASELINE_DIR="$tmp/$dir/baselines" UI_GUARD_UPDATE=0 \
-	npx playwright test -c playwright.ui-guard.config.ts --reporter=line "$@"
+	npx playwright test -c playwright.ui-guard.config.ts --reporter=line "$@" --update-snapshots=none
