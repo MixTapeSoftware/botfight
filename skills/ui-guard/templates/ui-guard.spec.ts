@@ -60,6 +60,18 @@ async function invariants(page: Page, ids: string[]): Promise<string[]> {
 
     if (de.scrollWidth > vw + 1) out.push(`the page scrolls sideways: content is ${de.scrollWidth}px wide in a ${vw}px window`);
 
+    // A point outside an ancestor that clips overflow is hidden, not covered
+    // (a collapsed menu, an off-screen carousel slide).
+    const clipped = (el: Element, x: number, y: number) => {
+      for (let p = el.parentElement; p && p !== document.body && p !== de; p = p.parentElement) {
+        const st = getComputedStyle(p);
+        if (st.overflowX === 'visible' && st.overflowY === 'visible') continue;
+        const c = p.getBoundingClientRect();
+        if (x < c.left || x >= c.right || y < c.top || y >= c.bottom) return true;
+      }
+      return false;
+    };
+
     // A control in the first screen whose centre is covered by another element cannot be clicked there.
     const controls = 'a[href],button,input:not([type=hidden]),select,textarea,[role=button],[role=link],[role=tab]';
     for (const el of document.querySelectorAll(controls)) {
@@ -69,7 +81,7 @@ async function invariants(page: Page, ids: string[]): Promise<string[]> {
       if (st.visibility === 'hidden' || st.pointerEvents === 'none' || st.opacity === '0') continue;
       const cx = r.left + r.width / 2;
       const cy = r.top + r.height / 2;
-      if (cx < 0 || cy < 0 || cx >= vw || cy >= vh) continue;
+      if (cx < 0 || cy < 0 || cx >= vw || cy >= vh || clipped(el, cx, cy)) continue;
       const hit = document.elementFromPoint(cx, cy);
       if (hit && hit !== el && !el.contains(hit) && !hit.contains(el)) out.push(`${name(el)} is covered by ${name(hit)}`);
     }

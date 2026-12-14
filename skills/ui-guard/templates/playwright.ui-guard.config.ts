@@ -7,7 +7,7 @@ const baselines = process.env.UI_GUARD_BASELINE_DIR ?? '{testDir}/baselines';
 const baseURL = process.env.UI_GUARD_BASE_URL ?? 'http://localhost:3000';
 
 export default defineConfig({
-  testDir: './ui-guard',
+  testDir: process.env.UI_GUARD_DIR ?? './ui-guard', // compare-base.sh sets this
   testMatch: 'ui-guard.spec.ts',
   outputDir: 'test-results/ui-guard',
   fullyParallel: true,
