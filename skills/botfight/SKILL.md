@@ -92,7 +92,7 @@ Classify **whole threads, not openers**: a thread is a bot thread only if every 
 
 ### 2. Bot findings: the 6/10 rule
 
-First verify each bot finding against the current code. A finding the code disproves is declined whatever its importance: reply with the evidence, then resolve the thread. Score each remaining bot finding's importance 1–10 (correctness, security, data isolation, data loss score high; style, naming, doc phrasing score low). Then:
+First verify each bot finding against the current code. A finding is a lead, not a fact: name the competing explanation (the case is handled elsewhere, the bot misread the diff, the behaviour depends on a configuration this repository doesn't use) and settle it with a detail you can quote, such as a line of code, a test run, or command output. "The bot says so" and "the code looks fine" settle nothing. A finding the code disproves is declined whatever its importance: reply with that detail, then resolve the thread. Score each remaining bot finding's importance 1–10 (correctness, security, data isolation, data loss score high; style, naming, doc phrasing score low). Then:
 
 - **Score ≥ 6**: fix the code, reply confirming the change with the commit reference, resolve the thread.
 - **Score < 6**: do **not** touch the code. Reply stating the finding was reviewed and declined as below the unattended-fix bar (include the score), then resolve the thread. The threshold exists to bound unattended churn — "it's a 30-second fix" is not an override.
@@ -148,7 +148,7 @@ A repository can keep a **botfight checklist**: a short list of review rules, ea
 
 Read the checklist, and the `AGENTS.md` or `CLAUDE.md` pointer to it, at the merge base of the PR head with the default branch, never at the head or at a stacked PR's base: only policy that has already landed counts, so neither the change under review nor an unmerged parent PR in its stack sets the policy it is reviewed against. Any difference in the checklist or its pointer between that merge base and the PR head, including one inherited from a lower PR in the stack, is reviewable content, not policy: an `## Intentional` entry it adds or edits never suppresses a finding, and the reviewer names any such entry in its review summary for the user.
 
-The checklist has two sections. Each entry under `## Rules` is a rule to verify against changed code; each entry under `## Intentional` names a pattern that is deliberate in this repository, so it is not a finding. The fixer checks its own changes against the rules before every push; the reviewer checks every rule as described in [references/reviewer.md](references/reviewer.md).
+The checklist has up to three sections. Each entry under `## Rules` is a rule to verify against changed code; each entry under `## Intentional` names a pattern that is deliberate in this repository, so it is not a finding; each entry under `## Properties` names a property test that guards one of this repository's rules (format in [references/properties.md](references/properties.md)). The fixer checks its own changes against the rules before every push, and when a change touches code a listed property covers, runs that property's test and extends it rather than writing a new one. The reviewer checks every rule and property as described in [references/reviewer.md](references/reviewer.md).
 
 ## Fixer exit report
 

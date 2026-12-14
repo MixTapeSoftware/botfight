@@ -93,7 +93,7 @@ Whole threads are classified, not just their first comment. One human reply in a
 
 ### 2. Bot findings: the 6/10 rule
 
-Each bot finding is first checked against the current code. Findings the code disproves are declined with evidence. The rest are scored 1–10 for importance: correctness, security, data isolation, and data loss score high; style and naming score low.
+Each bot finding is first checked against the current code, as a lead and not a fact: fixer names the competing explanation and settles it with a detail it can quote (a line of code, a test run, command output). Findings the code disproves are declined with that evidence. The rest are scored 1–10 for importance: correctness, security, data isolation, and data loss score high; style and naming score low.
 
 | Score | Action |
 | --- | --- |
@@ -174,6 +174,8 @@ Given one PR, retro covers its whole stack, found by following base branches (in
 - **Process**: friction in the review loop itself. Described, not written.
 
 Retro also proposes deleting checklist rules that a lint rule or test now enforces, so the list stays short.
+
+Accepted property tests are listed in the checklist's `## Properties` section, each with a short ID, the rule it guards, and its test file. That builds a catalog of the rules that matter in your repository, learned from real bugs. Fixer and reviewer read it: a change to code a listed property covers runs and extends that property, and a PR that weakens one is a finding. Retro confirms each root cause before proposing anything, treating a finding's own explanation as a lead to check and not a fact (an idea adapted from [Antithesis's research skills](https://github.com/antithesishq/antithesis-skills/tree/main/antithesis-research/references)).
 
 Before proposing anything, retro weighs at least two fixes for each lesson and tests the one it picks against every instance. Each proposal explains, in plain English, what went wrong and why this fix beat the alternative. Where they help, it adds a short code snippet, an ASCII table or diagram, or, for an important decision that rests on a fact you might doubt, a link to a primary source.
 
