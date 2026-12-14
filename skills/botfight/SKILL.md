@@ -97,11 +97,9 @@ First verify each bot finding against the current code. A finding is a lead, not
 - **Score ≥ 6**: fix the code, reply confirming the change with the commit reference, resolve the thread.
 - **Score < 6**: do **not** touch the code. Reply stating the finding was reviewed and declined as below the unattended-fix bar (include the score), then resolve the thread. The threshold exists to bound unattended churn — "it's a 30-second fix" is not an override.
 
-**UI guard** (see `../ui-guard/SKILL.md`): fix a ui-guard layout problem like any finding. A ui-guard **difference** (an element moved, resized, gone, or new; a structure or pixel change) is the user's call, because only a person knows whether the new UI is intended: leave its thread open and list it in the report with the report lines, unless one of your own commits caused it, in which case fix your change. Never create, edit, or delete files under `ui-guard/baselines/`, and never edit `ui-guard/ui-guard.config.json`, `ui-guard/ui-guard.spec.ts`, `playwright.ui-guard.config.ts`, or the ui-guard workflow: loosening a check hides a difference just as a new baseline does.
-
 **Regression tests**: when a score-6-or-higher fix lands in code a property can express (a pure function, parser or serializer, data transform, reducer, or state machine), add a property test with it, following [references/properties.md](references/properties.md): pick the library with `pbt-detect.sh`, write the property before the fix, and run it to see it fail on the current code; then fix until it passes. When the repository has no property-based testing library, never install one unattended: add an example test where the repository has tests, and list the suggested library in the exit report.
 
-Every bot thread ends the iteration **fixed + resolved**, **declined + resolved**, or — only when it touches a frozen area (see below) or is a ui-guard difference — **left open for the user** and listed in the report. Push and verify (the repository's documented checks) before posting replies, so replies reference real commits.
+Every bot thread ends the iteration **fixed + resolved**, **declined + resolved**, or — only when it touches a frozen area (see below) — **left open for the user** and listed in the report. Push and verify (the repository's documented checks) before posting replies, so replies reference real commits.
 
 ### 3. Human comments: report, never act
 
@@ -156,7 +154,6 @@ The checklist has up to three sections. Each entry under `## Rules` is a rule to
 - Bot findings fixed (score, commit) and declined (score, link).
 - **Human items awaiting the user**, quoted, each with its draft reply.
 - Any frozen code areas from human-vs-bot conflicts.
-- **UI changes awaiting the user**: each ui-guard difference left open, with its report lines and link.
 - **Property tests**: each property added (file, pattern, and the counterexample it found on the pre-fix code), and, where the repository has no library, the one `pbt-detect.sh` suggests installing.
 - CI status, and whether this loop's title prefix was removed. If another loop owns the prefix, report that it was left untouched.
 - **Retro prompt**, always, as the report's last line. See [Retro prompt](#retro-prompt).
