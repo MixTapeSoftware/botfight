@@ -1,7 +1,12 @@
 skills/botfight-retro/SKILL.md
   s_affc2e42d0e609::t_67b29ee2e5dcb0 96
+  s_affc2e42d0e609::t_c49a308d5c5cc7 83
 README.md
   s_affc2e42d0e609::t_0030335e17fca0 169
+.claude-plugin/plugin.json
+  s_affc2e42d0e609::t_c49a308d5c5cc7 3
+.codex-plugin/plugin.json
+  s_affc2e42d0e609::t_c49a308d5c5cc7 3
 ---
 {
   "schema_version": "authorship/3.0.0",
