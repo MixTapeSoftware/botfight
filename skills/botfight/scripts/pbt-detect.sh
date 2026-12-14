@@ -8,7 +8,7 @@
 #   found    LANGUAGE  DIR  LIBRARIES        MANIFESTS
 #   missing  LANGUAGE  DIR  SUGGESTED        MANIFESTS
 # LIBRARIES is a comma-separated list. SUGGESTED is the library to propose
-# installing; installing it is the user's decision. Needs find, grep, awk,
+# installing; installing it is the user's decision. Needs find, grep, sed, awk,
 # and sort. Go's standard testing/quick needs no manifest entry, so a Go
 # module with no third-party library is "missing" even if it uses testing/quick.
 set -eu
@@ -16,15 +16,44 @@ set -eu
 root=${1:-.}
 cd "$root"
 
-# check FILE LANGUAGE SUGGESTED NAME=PATTERN...  (patterns are grep -E, case-sensitive)
+# uncomment FILE STYLE: print FILE without its comments, so a commented-out
+# dependency never counts as installed. STYLE is the manifest's comment
+# syntax: hash (#), slash (//), dash (--), percent (%), xml (<!-- -->), or none.
+uncomment() {
+	case $2 in
+	hash) sed -E 's/(^|[[:space:]])#.*//' "$1" ;;
+	slash) sed -E 's#(^|[[:space:]])//.*##' "$1" ;;
+	dash) sed -E 's/(^|[[:space:]])--.*//' "$1" ;;
+	percent) sed -E 's/%.*//' "$1" ;;
+	xml)
+		awk '{
+			line = $0; out = ""
+			while (line != "") {
+				if (inc) {
+					i = index(line, "-->")
+					if (!i) { line = ""; break }
+					line = substr(line, i + 3); inc = 0
+				} else {
+					i = index(line, "<!--")
+					if (!i) { out = out line; line = ""; break }
+					out = out substr(line, 1, i - 1); line = substr(line, i + 4); inc = 1
+				}
+			}
+			print out
+		}' "$1" ;;
+	*) cat "$1" ;;
+	esac
+}
+
+# check FILE LANGUAGE SUGGESTED STYLE NAME=PATTERN...  (patterns are grep -E, case-sensitive)
 check() {
-	file=$1 lang=$2 suggest=$3
-	shift 3
+	file=$1 lang=$2 suggest=$3 style=$4
+	shift 4
 	libs=
 	for pair in "$@"; do
 		name=${pair%%=*}
 		pat=${pair#*=}
-		if grep -Eq -- "$pat" "$file"; then
+		if uncomment "$file" "$style" | grep -Eq -- "$pat"; then
 			libs="${libs:+$libs,}$name"
 		fi
 	done
@@ -43,55 +72,57 @@ find . \( -name node_modules -o -name .git -o -name vendor -o -name target -o -n
 	while IFS= read -r f; do
 		case $(basename "$f") in
 		package.json)
-			check "$f" javascript fast-check \
+			check "$f" javascript fast-check none \
 				'fast-check="(fast-check|@fast-check/[a-z-]+)"[[:space:]]*:' \
 				'jsverify="jsverify"[[:space:]]*:' ;;
 		pyproject.toml | requirements*.txt | setup.cfg | setup.py | Pipfile)
-			check "$f" python hypothesis \
+			check "$f" python hypothesis hash \
 				'hypothesis=(^|[^A-Za-z0-9_-])[Hh]ypothesis([^A-Za-z0-9_-]|$)' ;;
 		Cargo.toml)
-			check "$f" rust proptest \
-				'proptest=^[[:space:]]*proptest[[:space:]]*=' \
-				'quickcheck=^[[:space:]]*quickcheck[[:space:]]*=' ;;
+			check "$f" rust proptest hash \
+				'proptest=^[[:space:]]*proptest[[:space:]]*(\.[[:space:]]*[A-Za-z_-]+[[:space:]]*)?=|^[[:space:]]*\[[^]]*\.proptest[[:space:]]*\]' \
+				'quickcheck=^[[:space:]]*quickcheck[[:space:]]*(\.[[:space:]]*[A-Za-z_-]+[[:space:]]*)?=|^[[:space:]]*\[[^]]*\.quickcheck[[:space:]]*\]' ;;
 		go.mod)
-			check "$f" go pgregory.net/rapid \
+			check "$f" go pgregory.net/rapid slash \
 				'rapid=pgregory\.net/rapid' \
 				'gopter=github\.com/leanovate/gopter' ;;
 		mix.exs)
-			check "$f" elixir stream_data \
+			check "$f" elixir stream_data hash \
 				'stream_data=:stream_data' \
 				'propcheck=:propcheck' ;;
 		Gemfile)
-			check "$f" ruby prop_check \
+			check "$f" ruby prop_check hash \
 				"prop_check=['\"]prop_check['\"]" \
 				"rantly=['\"]rantly['\"]" ;;
 		pom.xml | build.gradle)
-			check "$f" java jqwik \
+			case $f in *.xml) style=xml ;; *) style=slash ;; esac
+			check "$f" java jqwik "$style" \
 				'jqwik=jqwik' \
 				'junit-quickcheck=junit-quickcheck' ;;
 		build.gradle.kts)
-			check "$f" kotlin-or-java 'kotest-property (Kotlin) or jqwik (Java)' \
+			check "$f" kotlin-or-java 'kotest-property (Kotlin) or jqwik (Java)' slash \
 				'kotest-property=kotest-property' \
 				'jqwik=jqwik' ;;
 		build.sbt)
-			check "$f" scala scalacheck \
+			check "$f" scala scalacheck slash \
 				'scalacheck=scalacheck' ;;
 		*.cabal | package.yaml)
-			check "$f" haskell QuickCheck \
+			case $f in *.cabal) style=dash ;; *) style=hash ;; esac
+			check "$f" haskell QuickCheck "$style" \
 				'QuickCheck=QuickCheck' \
 				'hedgehog=hedgehog' ;;
 		*.csproj | *.fsproj)
-			check "$f" dotnet FsCheck \
+			check "$f" dotnet FsCheck xml \
 				'FsCheck=FsCheck' \
 				'CsCheck=CsCheck' ;;
 		Package.swift)
-			check "$f" swift SwiftCheck \
+			check "$f" swift SwiftCheck slash \
 				'SwiftCheck=SwiftCheck' ;;
 		rebar.config)
-			check "$f" erlang proper \
+			check "$f" erlang proper percent \
 				'proper=[{[:space:]]proper[,}[:space:]]' ;;
 		composer.json)
-			check "$f" php eris \
+			check "$f" php eris none \
 				'eris="giorgiosironi/eris"' ;;
 		esac
 	done |

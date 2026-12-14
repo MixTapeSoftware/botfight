@@ -11,7 +11,7 @@ Botfight has three modes, plus a launcher that runs them together: **fixer** (th
 
 ### Scripts first
 
-Anything botfight can decide mechanically, it decides with a bundled script in `scripts/` (next to this file), never by reasoning from prose: a script gives the same answer every time and costs no tokens. Agents keep the judgment calls: scoring, fixing, reviewing, and restating. The scripts need only `gh`, `awk`, `sort`, and, for `fingerprint.sh`, `sha256sum` or `shasum` (`pbt-detect.sh` needs `find` and `grep` instead of `gh`). When one fails, report the failure as a blocker for that step rather than working the answer out by hand.
+Anything botfight can decide mechanically, it decides with a bundled script in `scripts/` (next to this file), never by reasoning from prose: a script gives the same answer every time and costs no tokens. Agents keep the judgment calls: scoring, fixing, reviewing, and restating. The scripts need only `gh`, `awk`, `sort`, and, for `fingerprint.sh`, `sha256sum` or `shasum` (`pbt-detect.sh` needs `find`, `grep`, and `sed` instead of `gh`). When one fails, report the failure as a blocker for that step rather than working the answer out by hand.
 
 | Script | Decides |
 | --- | --- |

@@ -60,7 +60,7 @@ Done when: every thread and every top-level comment on every PR in scope is eith
 
 Cluster entries by **root cause**, not by symptom or file: three missing tenant checks in three handlers across two PRs are one lesson. For each lesson, write the general principle that would have prevented it, with the instances as evidence.
 
-Confirm each root cause before you build on it. A finding's own explanation of its cause is a lead, not a fact: name the competing explanation (the bot misread the code, the case was handled elsewhere, the failure came from a configuration or environment, not the code) and quote the detail from the fix, the code, or the thread that settles it. A finding the fix never touched, or the fixer disproved, is evidence of a false alarm, which is a reviewer-note candidate, not a lesson. When you cannot settle it, the lesson is not proposed: list it in the report with the open question.
+Confirm each root cause before you build on it. A finding's own explanation of its cause is a lead, not a fact: name the competing explanation (the bot misread the code, the case was handled elsewhere, the failure came from a configuration or environment, not the code) and quote the detail from the fix, the code, or the thread that settles it. Only a finding the fixer disproved with quoted evidence (outcome "declined as disproved") is evidence of a false alarm, which is a reviewer-note candidate, not a lesson. A finding declined below the bar, or otherwise left untouched, says nothing about whether it was right: confirm its root cause like any other. When you cannot settle it, the lesson is not proposed: list it in the report with the open question.
 
 A lesson becomes a proposal only if it clears the **bar**:
 

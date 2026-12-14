@@ -6,10 +6,10 @@ Several ideas here are adapted from Antithesis's [property catalog](https://gith
 
 ## Library
 
-Never pick a library from memory. Run, from the repository root:
+Never pick a library from memory. Run, from the repository root, the script in the botfight skill's own `scripts/` directory (next to botfight's `SKILL.md`; from `botfight-retro` that is `../botfight/scripts/`):
 
 ```sh
-sh <skill-dir>/scripts/pbt-detect.sh
+sh <botfight-skill-dir>/scripts/pbt-detect.sh
 ```
 
 It prints, per directory and language, either `found <language> <dir> <libraries> <manifests>` or `missing <language> <dir> <suggested> <manifests>`. Use the line for the manifest nearest the code under test, walking up from its directory. With `found`, write the property with that library, in the repository's existing test runner and style: read one or two existing tests first. With `missing`, installing the suggested library is a new dependency, which only the user decides: the role's own section says what to do instead. No output means no recognised manifest: treat it as `missing`.
