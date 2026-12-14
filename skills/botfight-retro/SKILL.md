@@ -1,6 +1,6 @@
 ---
 name: botfight-retro
-description: Use to run a retro on a PR or PR stack after a botfight run or merge, e.g. "run a retro", "retro on this stack", or when a botfight exit report offers one, turning recurring review findings into checks (lint rules, types, tests, scripts), botfight checklist rules, and AGENTS.md guidelines the user approves.
+description: Use to run a retro on a PR or PR stack after a botfight run or merge, e.g. "run a retro", "retro on this stack", or when a botfight exit report offers one, turning recurring review findings into checks (lint rules, types, tests, property tests, scripts), botfight checklist rules, and AGENTS.md guidelines the user approves.
 ---
 
 # Botfight retro: turn review findings into rules
@@ -60,6 +60,8 @@ Done when: every thread and every top-level comment on every PR in scope is eith
 
 Cluster entries by **root cause**, not by symptom or file: three missing tenant checks in three handlers across two PRs are one lesson. For each lesson, write the general principle that would have prevented it, with the instances as evidence.
 
+Confirm each root cause before you build on it. A finding's own explanation of its cause is a lead, not a fact: name the competing explanation (the bot misread the code, the case was handled elsewhere, the failure came from a configuration or environment, not the code) and quote the detail from the fix, the code, or the thread that settles it. Only a finding the fixer disproved with quoted evidence (outcome "declined as disproved") is evidence of a false alarm, which is a reviewer-note candidate, not a lesson. A finding declined below the bar, or otherwise left untouched, says nothing about whether it was right: confirm its root cause like any other. When you cannot settle it, the lesson is not proposed: list it in the report with the open question.
+
 A lesson becomes a proposal only if it clears the **bar**:
 
 - it recurred (two or more entries), or
@@ -78,9 +80,9 @@ Read the repository's agent instructions (the root `AGENTS.md`, or `CLAUDE.md` w
 
 | Destination | When | Proposal |
 | --- | --- | --- |
-| **Check** (first choice) | A lint rule, type, test, or CI script could catch the mistake mechanically. Prefer tooling the repository already has; a check that needs new tooling names it, and the user decides. For a UI lesson (layout, overflow, something moved or hidden), prefer a page or tracked element in ui-guard (`../ui-guard/SKILL.md`); in a repository without it, propose setting it up. | The exact check: target file, code, and the command that runs it. |
+| **Check** (first choice) | A lint rule, type, test, or CI script could catch the mistake mechanically. Prefer tooling the repository already has; a check that needs new tooling names it, and the user decides. For a UI lesson (layout, overflow, something moved or hidden), prefer a page or tracked element in ui-guard (`../ui-guard/SKILL.md`); in a repository without it, propose setting it up. For a lesson in code a property can express (a pure function, parser or serializer, data transform, reducer, or state machine), prefer a property test, written as `../botfight/references/properties.md` describes: run its `pbt-detect.sh`, use the library found, and when none is, include installing the suggested one in the proposal. An accepted property also gets an entry in the checklist's `## Properties` section, in the format that file gives. | The exact check: target file, code, and the command that runs it. |
 | **Checklist rule** | No check can express it, but the mistake is visible in finished code: an edge case, a loading/failed/empty state, a library default, a clock or ordering assumption. | A rule under `## Rules` in the checklist. |
-| **Reviewer note** | Bots repeatedly raised something the code disproved or the fixer declined: the pattern is intentional here. | An entry under `## Intentional` in the checklist. |
+| **Reviewer note** | Bots repeatedly raised something the code disproved (outcome "declined as disproved"; a below-bar decline does not count): the pattern is intentional here. | An entry under `## Intentional` in the checklist. |
 | **Guideline** | The lesson shapes how code is written from the start: a convention, a shared helper, a required approach. | A rule in the nearest agent instructions file covering the lesson's files, beside the convention it extends. |
 | **Process** | The friction was in the review loop itself (botfight, reviewer briefs, bot config), not the code. | A description for the user; never a file edit. |
 
@@ -88,8 +90,8 @@ Checks, checklist rules, reviewer notes, and guidelines are the **written propos
 
 Against what already exists:
 
-- When an existing rule covers the lesson, add nothing. If the new instance is clearer evidence than the rule's current example, propose swapping the example. If the lesson recurred although the rule existed, say so in the report: the rule may need sharper wording, which you can propose as a replacement.
-- For each existing checklist rule, propose **deleting** it when the repository now enforces it mechanically (a lint rule, type, or test you can point to) or the code it describes is gone. Deletions do not count toward the cap.
+- When an existing rule covers the lesson, add nothing. When a `## Properties` entry covers it, propose extending that property (wider generators, a pinned counterexample) rather than a new one. If the new instance is clearer evidence than the rule's current example, propose swapping the example. If the lesson recurred although the rule existed, say so in the report: the rule may need sharper wording, which you can propose as a replacement.
+- For each existing checklist rule, propose **deleting** it when the repository now enforces it mechanically (a lint rule, type, or test you can point to) or the code it describes is gone. Deletions do not count toward the cap. Propose deleting a `## Properties` entry when its test or the code it guards is gone.
 
 Think each lesson through before proposing anything. Trace it to the root cause: the decision or missing knowledge that let the mistake in, not the line that showed it. Weigh at least two fixes, for example a lint rule against a test, or a shared helper against a checklist rule. Then test the one you pick against every instance in the evidence: it must catch each one, and it must not flag correct code elsewhere in the repository. Keep the losing alternative and the reason it lost; the report needs both.
 
@@ -128,7 +130,7 @@ Done when: every proposal has a recorded decision.
 If nothing was accepted, skip to the retro comment.
 
 1. With a clean working tree, fetch and create a branch `botfight-retro/<top-PR-number>` from the latest default branch. With uncommitted changes present, stop and ask the user how to proceed.
-2. Apply the accepted changes. Run each accepted check on the branch: it must pass, or the user accepts the failures it reports as real findings. Where an instance's code before its fix still exists in history, also run the check there and show it fails, as proof it would have caught the mistake. Running a check runs that commit's code and tooling, so do this only at commits reachable from the default branch or on branches of this repository pushed by someone with write access. For any other commit, such as one from a fork, name the commit and its author and ask the user before running anything there; without a yes, describe the pre-fix code the check targets instead. When an accepted checklist rule or reviewer note finds no checklist, create `botfight-checklist.md` in the repository root (not under `docs/`, which some repositories ignore in git) in the format below and add this pointer to the root agent instructions file, near its other workflow rules:
+2. Apply the accepted changes. Run each accepted check on the branch: it must pass, or the user accepts the failures it reports as real findings. Where an instance's code before its fix still exists in history, also run the check there and show it fails, as proof it would have caught the mistake. Running a check runs that commit's code and tooling, so do this only at commits reachable from the default branch or on branches of this repository pushed by someone with write access. For any other commit, such as one from a fork, name the commit and its author and ask the user before running anything there; without a yes, describe the pre-fix code the check targets instead. When an accepted checklist rule, reviewer note, or property finds no checklist, create `botfight-checklist.md` in the repository root (not under `docs/`, which some repositories ignore in git) in the format below and add this pointer to the root agent instructions file, near its other workflow rules:
 
    > Before you open a PR, and when you review one, read `botfight-checklist.md`. It lists mistakes review has caught, each with the rule that prevents it.
 
@@ -136,7 +138,7 @@ If nothing was accepted, skip to the retro comment.
 4. Show the retro comment (below) as it would be posted.
 5. Ask once to commit, push, open a PR for the change, and post the retro comment. Do each only on a yes. The PR body lists each accepted change with its evidence links.
 
-**Checklist format**: one line per entry, a bold rule followed by one sentence saying what went wrong and where:
+**Checklist format**: one line per entry, a bold rule followed by one sentence saying what went wrong and where; `## Properties` entries follow the format in `../botfight/references/properties.md`:
 
 ```markdown
 # Botfight checklist
@@ -150,6 +152,10 @@ If nothing was accepted, skip to the retro comment.
 ## Intentional
 
 - **`legacyIds` stay strings.** The import format sends zero-padded IDs, and converting them drops the padding (#81).
+
+## Properties
+
+- **`order-total-matches-lines`** · safety · invariant: an order's total equals the sum of its line items after any edits. `test/orders.prop.ts` (#83)
 ```
 
 **Retro comment**: one top-level comment on the top PR, from the user's account:

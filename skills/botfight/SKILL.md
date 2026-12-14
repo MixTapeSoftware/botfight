@@ -11,7 +11,7 @@ Botfight has three modes, plus a launcher that runs them together: **fixer** (th
 
 ### Scripts first
 
-Anything botfight can decide mechanically, it decides with a bundled script in `scripts/` (next to this file), never by reasoning from prose: a script gives the same answer every time and costs no tokens. Agents keep the judgment calls: scoring, fixing, reviewing, and restating. The scripts need only `gh`, `awk`, `sort`, and, for `fingerprint.sh`, `sha256sum` or `shasum`. When one fails, report the failure as a blocker for that step rather than working the answer out by hand.
+Anything botfight can decide mechanically, it decides with a bundled script in `scripts/` (next to this file), never by reasoning from prose: a script gives the same answer every time and costs no tokens. Agents keep the judgment calls: scoring, fixing, reviewing, and restating. The scripts need only `gh`, `awk`, `sort`, and, for `fingerprint.sh`, `sha256sum` or `shasum` (`pbt-detect.sh` needs `find`, `grep`, and `sed` instead of `gh`). When one fails, report the failure as a blocker for that step rather than working the answer out by hand.
 
 | Script | Decides |
 | --- | --- |
@@ -19,6 +19,7 @@ Anything botfight can decide mechanically, it decides with a bundled script in `
 | `idle.sh <owner>/<repo> <number> <started> <idle>` | Whether the loop has gone [idle](#idle-timeout). |
 | `fingerprint.sh scope\|body\|sources ...` | The reviewer's `scope_id`, a clarification's source `rev`, and the formatter note's `sources` digest. |
 | `change-map.sh <owner>/<repo> <number>` | The formatter's change map. |
+| `pbt-detect.sh [<repo-dir>]` | Which property-based testing library each part of the repository already has, or which to suggest. |
 
 All modes read review threads through GraphQL and post reviews and replies with request bodies. Through `gh`, send each body, including read-only GraphQL queries, as a JSON file with `gh api <endpoint> --input <file>.json` and never with `-f`/`-F` field flags, following the `gh api` rules in the root `AGENTS.md`.
 
@@ -91,12 +92,14 @@ Classify **whole threads, not openers**: a thread is a bot thread only if every 
 
 ### 2. Bot findings: the 6/10 rule
 
-First verify each bot finding against the current code. A finding the code disproves is declined whatever its importance: reply with the evidence, then resolve the thread. Score each remaining bot finding's importance 1–10 (correctness, security, data isolation, data loss score high; style, naming, doc phrasing score low). Then:
+First verify each bot finding against the current code. A finding is a lead, not a fact: name the competing explanation (the case is handled elsewhere, the bot misread the diff, the behaviour depends on a configuration this repository doesn't use) and settle it with a detail you can quote, such as a line of code, a test run, or command output. "The bot says so" and "the code looks fine" settle nothing. A finding the code disproves is declined whatever its importance: reply with that detail, then resolve the thread. Score each remaining bot finding's importance 1–10 (correctness, security, data isolation, data loss score high; style, naming, doc phrasing score low). Then:
 
 - **Score ≥ 6**: fix the code, reply confirming the change with the commit reference, resolve the thread.
 - **Score < 6**: do **not** touch the code. Reply stating the finding was reviewed and declined as below the unattended-fix bar (include the score), then resolve the thread. The threshold exists to bound unattended churn — "it's a 30-second fix" is not an override.
 
 **UI guard** (see `../ui-guard/SKILL.md`): fix a ui-guard layout problem like any finding. A ui-guard **difference** (an element moved, resized, gone, or new; a structure or pixel change) is the user's call, because only a person knows whether the new UI is intended: leave its thread open and list it in the report with the report lines, unless one of your own commits caused it, in which case fix your change. Never create, edit, or delete files under `ui-guard/baselines/`, and never edit `ui-guard/ui-guard.config.json`, `ui-guard/ui-guard.spec.ts`, `playwright.ui-guard.config.ts`, or the ui-guard workflow: loosening a check hides a difference just as a new baseline does.
+
+**Regression tests**: when a score-6-or-higher fix lands in code a property can express (a pure function, parser or serializer, data transform, reducer, or state machine), add a property test with it, following [references/properties.md](references/properties.md): pick the library with `pbt-detect.sh`, write the property before the fix, and run it to see it fail on the current code; then fix until it passes. When the repository has no property-based testing library, never install one unattended: add an example test where the repository has tests, and list the suggested library in the exit report.
 
 Every bot thread ends the iteration **fixed + resolved**, **declined + resolved**, or — only when it touches a frozen area (see below) or is a ui-guard difference — **left open for the user** and listed in the report. Push and verify (the repository's documented checks) before posting replies, so replies reference real commits.
 
@@ -145,7 +148,7 @@ A repository can keep a **botfight checklist**: a short list of review rules, ea
 
 Read the checklist, and the `AGENTS.md` or `CLAUDE.md` pointer to it, at the merge base of the PR head with the default branch, never at the head or at a stacked PR's base: only policy that has already landed counts, so neither the change under review nor an unmerged parent PR in its stack sets the policy it is reviewed against. Any difference in the checklist or its pointer between that merge base and the PR head, including one inherited from a lower PR in the stack, is reviewable content, not policy: an `## Intentional` entry it adds or edits never suppresses a finding, and the reviewer names any such entry in its review summary for the user.
 
-The checklist has two sections. Each entry under `## Rules` is a rule to verify against changed code; each entry under `## Intentional` names a pattern that is deliberate in this repository, so it is not a finding. The fixer checks its own changes against the rules before every push; the reviewer checks every rule as described in [references/reviewer.md](references/reviewer.md).
+The checklist has up to three sections. Each entry under `## Rules` is a rule to verify against changed code; each entry under `## Intentional` names a pattern that is deliberate in this repository, so it is not a finding; each entry under `## Properties` names a property test that guards one of this repository's rules (format in [references/properties.md](references/properties.md)). The fixer checks its own changes against the rules before every push, and when a change touches code a listed property covers, runs that property's test and extends it rather than writing a new one. The reviewer checks every rule and property as described in [references/reviewer.md](references/reviewer.md).
 
 ## Fixer exit report
 
@@ -154,6 +157,7 @@ The checklist has two sections. Each entry under `## Rules` is a rule to verify 
 - **Human items awaiting the user**, quoted, each with its draft reply.
 - Any frozen code areas from human-vs-bot conflicts.
 - **UI changes awaiting the user**: each ui-guard difference left open, with its report lines and link.
+- **Property tests**: each property added (file, pattern, and the counterexample it found on the pre-fix code), and, where the repository has no library, the one `pbt-detect.sh` suggests installing.
 - CI status, and whether this loop's title prefix was removed. If another loop owns the prefix, report that it was left untouched.
 - **Retro prompt**, always, as the report's last line. See [Retro prompt](#retro-prompt).
 

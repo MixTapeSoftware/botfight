@@ -93,7 +93,7 @@ Whole threads are classified, not just their first comment. One human reply in a
 
 ### 2. Bot findings: the 6/10 rule
 
-Each bot finding is first checked against the current code. Findings the code disproves are declined with evidence. The rest are scored 1–10 for importance: correctness, security, data isolation, and data loss score high; style and naming score low.
+Each bot finding is first checked against the current code, as a lead and not a fact: fixer names the competing explanation and settles it with a detail it can quote (a line of code, a test run, command output). Findings the code disproves are declined with that evidence. The rest are scored 1–10 for importance: correctness, security, data isolation, and data loss score high; style and naming score low.
 
 | Score | Action |
 | --- | --- |
@@ -101,6 +101,8 @@ Each bot finding is first checked against the current code. Findings the code di
 | **< 6** | Leave the code alone. Reply that the finding was declined as below the unattended-fix bar (with its score), and resolve the thread. |
 
 The threshold limits unattended churn. "It's a 30-second fix" doesn't override it.
+
+When a fix lands in code a rule can describe for every input (a parser, serializer, data transform, reducer, or state machine), fixer adds a **property test** with it, using whatever property-based testing library the repository already has (fast-check, Hypothesis, proptest, and others; `pbt-detect.sh` finds it). The property is written first and must fail on the unfixed code. Fixer never installs a library on its own: without one, it writes an ordinary test and suggests a library in its report.
 
 ### 3. Human comments: report, never act
 
@@ -165,13 +167,15 @@ After a fight, especially across a stack of PRs, `/botfight-retro` looks back at
 
 Given one PR, retro covers its whole stack, found by following base branches (including bases GitHub retargeted after a merge); `--only` limits it to that PR. It reads every bot finding, how fixer scored and handled it, and what humans caught, then groups findings by root cause. Only lessons that recurred, scored 8 or higher, or came from someone with write access to the repository become proposals, at most five per retro. Each proposal goes to one place:
 
-- **Check** (first choice): a lint rule, type, test, or script that catches the mistake mechanically, using tooling the repository already has where it can. Retro writes it when you accept it, runs it on the branch, and, where the code before the fix is still in history, shows it would have failed there.
+- **Check** (first choice): a lint rule, type, test, property test, or script that catches the mistake mechanically, using tooling the repository already has where it can. For logic a rule can describe for every input, retro prefers a property test, chosen from a catalog of patterns (round trip, invariant, idempotence, oracle, model-based); if the repository has no property-based testing library, the proposal includes installing one, and you decide. Retro writes it when you accept it, runs it on the branch, and, where the code before the fix is still in history, shows it would have failed there.
 - **Checklist rule**: when no check can express the lesson, a rule an agent can check against finished code, such as an edge case, a loading/failed/empty state, or a library default. It goes in the **botfight checklist**, `botfight-checklist.md` in the repository root.
 - **Reviewer note**: something bots keep flagging that is intentional in this repository. It goes in the checklist's `Intentional` section.
 - **Guideline**: a convention that shapes how code is written from the start. It goes in `AGENTS.md` (or the nearest nested one), beside the convention it extends.
 - **Process**: friction in the review loop itself. Described, not written.
 
 Retro also proposes deleting checklist rules that a lint rule or test now enforces, so the list stays short.
+
+Accepted property tests are listed in the checklist's `## Properties` section, each with a short ID, the rule it guards, and its test file. That builds a catalog of the rules that matter in your repository, learned from real bugs. Fixer and reviewer read it: a change to code a listed property covers runs and extends that property, and a PR that weakens one is a finding. Retro confirms each root cause before proposing anything, treating a finding's own explanation as a lead to check and not a fact (an idea adapted from [Antithesis's research skills](https://github.com/antithesishq/antithesis-skills/tree/main/antithesis-research/references)).
 
 Before proposing anything, retro weighs at least two fixes for each lesson and tests the one it picks against every instance. Each proposal explains, in plain English, what went wrong and why this fix beat the alternative. Where they help, it adds a short code snippet, an ASCII table or diagram, or, for an important decision that rests on a fact you might doubt, a link to a primary source.
 
@@ -223,7 +227,7 @@ Comments from your account without a footer are treated as yours (human).
 
 ## Files
 
-Botfight does anything it can decide mechanically with a bundled shell script, not with model judgment: fetching and classifying review activity, the idle clock, fingerprints, the change map, and the PR stack. The scripts need only `gh`, `awk`, and `sort` (plus `sha256sum` or `shasum` for fingerprints).
+Botfight does anything it can decide mechanically with a bundled shell script, not with model judgment: fetching and classifying review activity, the idle clock, fingerprints, the change map, the PR stack, and which property-testing library a repository has. The scripts need only `gh`, `awk`, and `sort` (plus `sha256sum` or `shasum` for fingerprints).
 
 
 - [`skills/botfight/SKILL.md`](skills/botfight/SKILL.md): invocation, shared loop state, fixer mode, attribution.
@@ -236,6 +240,8 @@ Botfight does anything it can decide mechanically with a bundled shell script, n
 - [`skills/botfight/scripts/idle.sh`](skills/botfight/scripts/idle.sh): decides whether a loop has gone idle.
 - [`skills/botfight/scripts/fingerprint.sh`](skills/botfight/scripts/fingerprint.sh): computes the reviewer's `scope_id` and the formatter's source digests.
 - [`skills/botfight/scripts/change-map.sh`](skills/botfight/scripts/change-map.sh): builds the formatter's change map from a PR's file list (needs only `gh`, `awk`, and `sort`).
+- [`skills/botfight/scripts/pbt-detect.sh`](skills/botfight/scripts/pbt-detect.sh): finds which property-based testing library each part of a repository uses, or which to suggest (needs only `find`, `grep`, `awk`, and `sort`).
+- [`skills/botfight/references/properties.md`](skills/botfight/references/properties.md): the property catalog and how fixer and retro write property tests.
 - [`skills/botfight-retro/SKILL.md`](skills/botfight-retro/SKILL.md): retro and the botfight checklist.
 - [`skills/botfight-retro/scripts/stack.sh`](skills/botfight-retro/scripts/stack.sh): lists the PR stack containing a PR (needs only `gh`, `awk`, and `sort`).
 - [`skills/ui-guard/SKILL.md`](skills/ui-guard/SKILL.md): setting up and reading UI regression checks.
