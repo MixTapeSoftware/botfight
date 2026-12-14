@@ -18,31 +18,48 @@ cd "$root"
 
 # uncomment FILE STYLE: print FILE without its comments, so a commented-out
 # dependency never counts as installed. STYLE is the manifest's comment
-# syntax: hash (#), slash (//), dash (--), percent (%), xml (<!-- -->), or none.
+# syntax: hash (#), slash (//), c (/* */ and //), dash (--), percent (%),
+# xml (<!-- -->), or none.
 uncomment() {
 	case $2 in
 	hash) sed -E 's/(^|[[:space:]])#.*//' "$1" ;;
 	slash) sed -E 's#(^|[[:space:]])//.*##' "$1" ;;
 	dash) sed -E 's/(^|[[:space:]])--.*//' "$1" ;;
 	percent) sed -E 's/%.*//' "$1" ;;
-	xml)
-		awk '{
+	c) block "$1" '/*' '*/' ws | sed -E 's#(^|[[:space:]])//.*##' ;;
+	xml) block "$1" '<!--' '-->' ;;
+	*) cat "$1" ;;
+	esac
+}
+
+# block FILE OPEN CLOSE [ws]: print FILE without OPEN...CLOSE spans, which may
+# cross lines. With ws, OPEN counts only at a line start or after whitespace,
+# so a glob such as "**/*.kt" never opens a comment.
+block() {
+	awk -v o="$2" -v c="$3" -v ws="${4:-}" '
+		function opening(s,   i, j) {
+			j = 0
+			while ((i = index(s, o)) > 0) {
+				if (!ws || j + i == 1 || substr(s, i - 1, 1) ~ /[[:space:]]/) return j + i
+				j += i; s = substr(s, i + 1)
+			}
+			return 0
+		}
+		{
 			line = $0; out = ""
 			while (line != "") {
 				if (inc) {
-					i = index(line, "-->")
+					i = index(line, c)
 					if (!i) { line = ""; break }
-					line = substr(line, i + 3); inc = 0
+					line = substr(line, i + length(c)); inc = 0
 				} else {
-					i = index(line, "<!--")
+					i = opening(line)
 					if (!i) { out = out line; line = ""; break }
-					out = out substr(line, 1, i - 1); line = substr(line, i + 4); inc = 1
+					out = out substr(line, 1, i - 1) " "; line = substr(line, i + length(o)); inc = 1
 				}
 			}
 			print out
-		}' "$1" ;;
-	*) cat "$1" ;;
-	esac
+		}' "$1"
 }
 
 # check FILE LANGUAGE SUGGESTED STYLE NAME=PATTERN...  (patterns are grep -E, case-sensitive)
@@ -95,16 +112,16 @@ find . \( -name node_modules -o -name .git -o -name vendor -o -name target -o -n
 				"prop_check=['\"]prop_check['\"]" \
 				"rantly=['\"]rantly['\"]" ;;
 		pom.xml | build.gradle)
-			case $f in *.xml) style=xml ;; *) style=slash ;; esac
+			case $f in *.xml) style=xml ;; *) style=c ;; esac
 			check "$f" java jqwik "$style" \
 				'jqwik=jqwik' \
 				'junit-quickcheck=junit-quickcheck' ;;
 		build.gradle.kts)
-			check "$f" kotlin-or-java 'kotest-property (Kotlin) or jqwik (Java)' slash \
+			check "$f" kotlin-or-java 'kotest-property (Kotlin) or jqwik (Java)' c \
 				'kotest-property=kotest-property' \
 				'jqwik=jqwik' ;;
 		build.sbt)
-			check "$f" scala scalacheck slash \
+			check "$f" scala scalacheck c \
 				'scalacheck=scalacheck' ;;
 		*.cabal | package.yaml)
 			case $f in *.cabal) style=dash ;; *) style=hash ;; esac
@@ -116,7 +133,7 @@ find . \( -name node_modules -o -name .git -o -name vendor -o -name target -o -n
 				'FsCheck=FsCheck' \
 				'CsCheck=CsCheck' ;;
 		Package.swift)
-			check "$f" swift SwiftCheck slash \
+			check "$f" swift SwiftCheck c \
 				'SwiftCheck=SwiftCheck' ;;
 		rebar.config)
 			check "$f" erlang proper percent \
