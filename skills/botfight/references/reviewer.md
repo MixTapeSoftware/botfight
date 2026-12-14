@@ -18,13 +18,12 @@ Whenever the head adds or changes code that loads, buffers, collects, copies, or
 
 ### UI guard
 
-When the repository has `ui-guard/ui-guard.config.json` at the merge base and the head changes UI code or anything under `ui-guard/`, run the suite against the merge base's baselines, so a PR that updated its own baselines still shows what it changed:
+When the repository has `ui-guard/ui-guard.config.json` at the merge base and the head changes UI code or anything under `ui-guard/`, report what ui-guard says, without running it. Never run the suite or `compare-base.sh` yourself: both execute the PR's own code (the Playwright config and its `webServer.command`, the spec, package scripts and dependencies) with the user's credentials, and a review is read-only. Use two read-only sources:
 
-```sh
-sh <skill-dir>/../ui-guard/scripts/compare-base.sh <merge-base-sha>
-```
+- **CI's ui-guard job** at the pinned head: its result, log, and `ui-guard-results` artifact, read through `gh`. When it has not finished, say so in the review summary and leave the result to a later pass; when the repository has no such job, say that the suite was not run.
+- **Baseline changes**: any file the head adds, changes, or deletes under `ui-guard/baselines/` relative to the merge base. `.geometry.json` and `.aria.yml` diffs show directly what moved or changed; for a `.png`, name the file. A PR that updates its own baselines passes CI, so this diff is the only record of what it changed.
 
-Post its report as findings, quoting each report line, and start each finding's text with `UI guard:`. A layout problem (sideways scrolling, a covered control, a missing or cut-off element, layout shift) is an ordinary finding on the UI file most likely to cause it. Put all **differences** (moved, resized, gone, new, structure, pixels) in one finding on the most relevant changed UI file, saying that a person decides whether they are intended. When the suite cannot run here, say why in the review summary and leave the result to CI; never describe a run that did not happen.
+Post the results as findings, quoting each report line, and start each finding's text with `UI guard:`. A layout problem (sideways scrolling, a covered control, a missing or cut-off element, layout shift) is an ordinary finding on the UI file most likely to cause it. Put all **differences** (moved, resized, gone, new, structure, pixels, and every baseline change) in one finding on the most relevant changed UI file, saying that a person decides whether they are intended. Never describe a run that did not happen.
 
 ### Botfight checklist
 

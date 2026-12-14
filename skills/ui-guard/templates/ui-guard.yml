@@ -3,6 +3,9 @@
 # and baselines must be made in the same image, or fonts and rendering differ.
 name: ui-guard
 on: pull_request
+# The job runs the PR's code, so it gets a read-only token that is not kept.
+permissions:
+  contents: read
 jobs:
   ui-guard:
     runs-on: ubuntu-latest
@@ -11,6 +14,8 @@ jobs:
       options: --ipc=host
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - run: npm ci
       - run: npx playwright test -c playwright.ui-guard.config.ts --reporter=line
       - if: failure()

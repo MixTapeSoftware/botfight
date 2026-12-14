@@ -59,6 +59,8 @@ From the repository root:
 | Check a branch against another commit's baselines, so a branch that updated its own baselines still shows what changed | `sh <skill-dir>/scripts/compare-base.sh <base-commit>` |
 | Update baselines (a person, after approving the new UI) | `UI_GUARD_UPDATE=1 npx playwright test -c playwright.ui-guard.config.ts`, in the CI image |
 
-Reports are plain-English lines such as `At 375px on checkout: "pay-button" now needs scrolling to see; it was visible on load`. Structure changes print as an `.aria.yml` diff and pixel changes as an image diff under `test-results/ui-guard/`. When you explain a failure to someone, lead with what a user would notice, then the evidence line.
+Reports are plain-English lines such as `At 375px on checkout: "pay-button" now needs scrolling to see; it was visible on load`. Structure changes print as an `.aria.yml` diff and pixel changes as an image diff under `test-results/ui-guard/`. Both the suite and `compare-base.sh` run the checked-out code, including `webServer.command`, so run them only on code you trust; an unattended agent reviewing someone else's PR reads CI's result instead.
+
+When you explain a failure to someone, lead with what a user would notice, then the evidence line.
 
 When the suite cannot run (no browser, the app fails to start), say so and why. Never describe a result you did not run.

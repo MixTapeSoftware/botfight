@@ -196,7 +196,7 @@ Differences come out in plain English, such as `At 375px on checkout: "pay-butto
 
 Baselines are yours: the agent makes them with you during setup, in the same pinned Playwright image CI uses, and proves the suite is stable and catches a deliberate change before you commit it. After that, only a person updates them.
 
-In a botfight, reviewer runs the suite against the merge base's baselines whenever a PR touches UI, so a PR that updates its own baselines still shows what it changed. Fixer fixes layout problems, leaves every difference for you to approve, and never touches baselines. Retro routes UI lessons to new ui-guard pages or tracked elements.
+In a botfight, reviewer reports CI's ui-guard result and every baseline the PR changed whenever a PR touches UI, so a PR that updates its own baselines still shows what it changed. Reviewer never runs the suite itself, because that would run the PR's code with your credentials. Fixer fixes layout problems, leaves every difference for you to approve, and never touches baselines. Retro routes UI lessons to new ui-guard pages or tracked elements.
 
 ## Attribution
 
