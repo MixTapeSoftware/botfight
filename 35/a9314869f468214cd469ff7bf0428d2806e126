@@ -1,0 +1,22 @@
+skills/botfight-retro/SKILL.md
+  s_affc2e42d0e609::t_768cb7d0473c33 85
+skills/botfight/scripts/pbt-detect.sh
+  s_affc2e42d0e609::t_3ba23778e52f9f 29,35-37,39-48,56
+  s_affc2e42d0e609::t_768cb7d0473c33 21-22,30-34,38,52,54,58,62,115,120,124,136
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "35a9314869f468214cd469ff7bf0428d2806e126",
+  "prompts": {},
+  "sessions": {
+    "s_affc2e42d0e609": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "337f76a5-96ab-49dc-9c3d-3cfb37fc760d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chad Fennell <chadfennell@users.noreply.github.com>"
+    }
+  }
+}
