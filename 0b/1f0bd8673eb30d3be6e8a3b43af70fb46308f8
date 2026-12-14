@@ -1,0 +1,33 @@
+.codex-plugin/plugin.json
+  s_affc2e42d0e609::t_49cd151bdc1bcd 3
+skills/botfight/references/properties.md
+  s_affc2e42d0e609::t_ad064da0011309 1-35
+.claude-plugin/plugin.json
+  s_affc2e42d0e609::t_49cd151bdc1bcd 3
+README.md
+  s_affc2e42d0e609::t_49cd151bdc1bcd 105-106,170,228,241-242
+skills/botfight/scripts/pbt-detect.sh
+  s_affc2e42d0e609::t_bfaae4cb8d25dd 1-118
+skills/botfight-retro/SKILL.md
+  s_affc2e42d0e609::t_d654818591b10b 3
+  s_affc2e42d0e609::t_1c250ec15d45b0 81
+skills/botfight/SKILL.md
+  s_affc2e42d0e609::t_faf30cf544fc37 22,103,160
+  s_affc2e42d0e609::t_fee3ab7b2b9b3f 14,102
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0b1f0bd8673eb30d3be6e8a3b43af70fb46308f8",
+  "prompts": {},
+  "sessions": {
+    "s_affc2e42d0e609": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "337f76a5-96ab-49dc-9c3d-3cfb37fc760d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chad Fennell <chadfennell@users.noreply.github.com>"
+    }
+  }
+}
