@@ -167,12 +167,15 @@ After a fight, especially across a stack of PRs, `/botfight-retro` looks back at
 Given one PR, retro covers its whole stack, found by following base branches (including bases GitHub retargeted after a merge); `--only` limits it to that PR. It reads every bot finding, how fixer scored and handled it, and what humans caught, then groups findings by root cause. Only lessons that recurred, scored 8 or higher, or came from someone with write access to the repository become proposals, at most five per retro. Each proposal goes to one place:
 
 - **Check** (first choice): a lint rule, type, test, property test, or script that catches the mistake mechanically, using tooling the repository already has where it can. For logic a rule can describe for every input, retro prefers a property test, chosen from a catalog of patterns (round trip, invariant, idempotence, oracle, model-based); if the repository has no property-based testing library, the proposal includes installing one, and you decide. Retro writes it when you accept it, runs it on the branch, and, where the code before the fix is still in history, shows it would have failed there.
-- **Checklist rule**: when no check can express the lesson, a rule an agent can check against finished code, such as an edge case, a loading/failed/empty state, or a library default. It goes in the **botfight checklist**, `botfight-checklist.md` in the repository root.
+- **Structural change** (second choice): a different API, default, or layout that leaves the mistake no room, such as a helper that takes the tenant so no caller can forget it. Retro writes a small one; a larger one it describes for you to take up as its own PR, with a rule to hold the line until then.
+- **Checklist rule**: when neither can express the lesson, a rule an agent can check against finished code, such as an edge case, a loading/failed/empty state, or a library default. It goes in the **botfight checklist**, `botfight-checklist.md` in the repository root.
 - **Reviewer note**: something bots keep flagging that is intentional in this repository. It goes in the checklist's `Intentional` section.
 - **Guideline**: a convention that shapes how code is written from the start. It goes in `AGENTS.md` (or the nearest nested one), beside the convention it extends.
 - **Process**: friction in the review loop itself. Described, not written.
 
 Retro also proposes deleting checklist rules that a lint rule or test now enforces, so the list stays short.
+
+Retros remember. Each summary comment lists the lessons that fell short of a proposal, and the next retro reads them, so a mistake that shows up once per stack counts as recurring the second time. A lesson you rejected comes back only when new evidence clears the bar by itself. Each comment also records how many findings review raised, and retro reports findings per PR beside the earlier retros' numbers: if the rules are working, that number falls.
 
 Accepted property tests are listed in the checklist's `## Properties` section, each with a short ID, the rule it guards, and its test file. That builds a catalog of the rules that matter in your repository, learned from real bugs. Fixer and reviewer read it: a change to code a listed property covers runs and extends that property, and a PR that weakens one is a finding. Retro confirms each root cause before proposing anything, treating a finding's own explanation as a lead to check and not a fact (an idea adapted from [Antithesis's research skills](https://github.com/antithesishq/antithesis-skills/tree/main/antithesis-research/references)).
 
@@ -226,6 +229,7 @@ Botfight does anything it can decide mechanically with a bundled shell script, n
 - [`skills/botfight/references/properties.md`](skills/botfight/references/properties.md): the property catalog and how fixer and retro write property tests.
 - [`skills/botfight-retro/SKILL.md`](skills/botfight-retro/SKILL.md): retro and the botfight checklist.
 - [`skills/botfight-retro/scripts/stack.sh`](skills/botfight-retro/scripts/stack.sh): lists the PR stack containing a PR (needs only `gh`, `awk`, and `sort`).
+- [`skills/botfight-retro/scripts/retros.sh`](skills/botfight-retro/scripts/retros.sh): lists the PRs that may carry an earlier retro comment (needs only `gh`).
 
 ## Releasing
 
