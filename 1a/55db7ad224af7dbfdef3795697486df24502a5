@@ -1,0 +1,40 @@
+skills/botfight-retro/SKILL.md
+  s_a524e7d3e7d321::t_108cc11ebc589c 134-135
+  s_a524e7d3e7d321::t_aa2df18e54101d 156
+  s_a524e7d3e7d321::t_df57ed7c26c0b5 186-187,189-192,194,197
+  s_a524e7d3e7d321::t_b2b750c1e39fae 102-103
+  s_a524e7d3e7d321::t_2a635a36f2b65a 87-91,93
+  s_a524e7d3e7d321::t_f35bd66e7ec77f 3
+  s_a524e7d3e7d321::t_d20bd23a9d0694 108-112
+  s_a524e7d3e7d321::t_83c2a4625ebb2b 10
+  s_a524e7d3e7d321::t_e8e370a927c8b8 81
+  s_a524e7d3e7d321::t_6b03ee96edf14f 126
+  s_a524e7d3e7d321::t_eb3b3591e0c4a4 57-71
+  s_a524e7d3e7d321::t_1f85631e5cdddc 132
+README.md
+  s_a524e7d3e7d321::t_ffc348e0ec8db0 232
+  s_a524e7d3e7d321::t_98de9ee008aa5a 178-179
+  s_a524e7d3e7d321::t_654c2e4a6b77d4 170-171
+skills/botfight-retro/scripts/retros.sh
+  s_a524e7d3e7d321::t_04c318dcd41c37 1-45
+.claude-plugin/plugin.json
+  s_a524e7d3e7d321::t_df841dab4fb7b7 3
+.codex-plugin/plugin.json
+  s_a524e7d3e7d321::t_72a292e6e684fe 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1a55db7ad224af7dbfdef3795697486df24502a5",
+  "prompts": {},
+  "sessions": {
+    "s_a524e7d3e7d321": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7158e10a-74f1-4a65-9470-35eba1ce6b04",
+        "model": "unknown"
+      },
+      "human_author": "Chad Fennell <chadfennell@users.noreply.github.com>"
+    }
+  }
+}
